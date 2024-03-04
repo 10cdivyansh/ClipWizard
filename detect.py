@@ -1,16 +1,19 @@
 from moviepy.editor import VideoFileClip, ColorClip, CompositeVideoClip
+from watchdog.events import FileSystemEventHandler
 from scenedetect import detect, ContentDetector
+# from multiprocessing import Process, Queue
+from queue import Queue
 from scipy.signal import butter, lfilter
+from watchdog.observers import Observer
 from moviepy.video.fx.all import crop
 from pathlib import Path
 import noisereduce as nr
 import pandas as pd
 import numpy as np
 import librosa
-import tqdm
-import glob
-import os
+import time
 import math
+import os
 
 
 
@@ -37,7 +40,6 @@ class Video2Highlight:
         y_padded = np.pad(audio, (0, num_frames * frame_length - len(audio)), 'constant')
         # Split the padded signal into frames
         frames = np.array([y_padded[i:i + frame_length] for i in range(0, len(y_padded), frame_length)])
-        # frames = np.array([audio[i:i + frame_length] for i in range(0, len(audio), frame_length)])
         # Identify silent parts in each segment
         silent_parts = [(i, i+1) for i, frame in enumerate(frames) if np.mean(np.abs(frame)) < threshold]
         # Convert segment indices to time
@@ -111,25 +113,23 @@ class Video2Highlight:
         # background_noise = y - reduced_noise
         return reduced_noise
 
-    def detect_audio_event(self, audio, sr, lower_threshold_multiplier=2, upper_threshold_multiplier=3, frame_length=2048, hop_length=512):
+    def detect_audio_event(self, audio, sr, lower_threshold_multiplier=2, frame_length=2048, hop_length=512):
         rmse = librosa.feature.rms(y=audio, frame_length=frame_length, hop_length=hop_length)[0]
         # Define a threshold for audio spike detection
         lower_threshold = 0.01 + np.mean(rmse) + lower_threshold_multiplier * np.std(rmse)
-        # upper_threshold = 0.01+np.mean(rmse) + upper_threshold_multiplier * np.std(rmse)
         # Identify time frames with high audio energy (potential highlights)
         threshold_multiplier = (20 * np.mean(rmse)) + 2.6
         lower_threshold = np.mean(rmse) + (threshold_multiplier * np.std(rmse))
-        # upper_threshold = np.mean(rmse) + (upper_threshold_multiplier * np.std(rmse))
         high_energy_frames = np.where(rmse > lower_threshold)[0]
+        # get values of high audio energy
         high_energy_rmse = rmse[np.where(rmse > lower_threshold)]
-        # high_energy_frames = np.where((rmse > lower_threshold) & (rmse <= upper_threshold))[0]
         # Convert frames to time
         time_frames = librosa.frames_to_time(high_energy_frames, sr=sr, hop_length=hop_length)
         # print(len(high_energy_frames), len(high_energy_rmse), len(time_frames))
         return time_frames, high_energy_rmse
 
     def get_scene_timestamps(self, video_path):
-        scene_obj_list = detect(video_path, ContentDetector())
+        scene_obj_list = detect(video_path, ContentDetector(), start_in_scene=True)
         # get timestamps as (start, end)
         timestamps = [
             (math.floor(scene[0].get_seconds()), math.floor(scene[1].get_seconds())) 
@@ -180,33 +180,30 @@ class Video2Highlight:
         curr_energy = 0
         for time_idx, start_time in enumerate(audio_event_timestamps):
             # exit condition
-            # if scene_idx == len(scene_timestamps):
-            #     break
             if start_time <= latest_timestamp:
                 continue
             # check the scene that has this start time. this will be the new start time
             final_start_time = None
             final_end_time = None
-            while not (scene_timestamps[scene_idx][0] <= start_time <= scene_timestamps[scene_idx][1]):# and (scene_idx < len(scene_timestamps)):
+            while (scene_idx < len(scene_timestamps) - 1) and not (scene_timestamps[scene_idx][0] <= start_time <= scene_timestamps[scene_idx][1]):
                 scene_idx += 1
-                # energy_idx += 1
-                # curr_energy += energy[scene_idx]
             # print(start_time, scene_timestamps[scene_idx][0], scene_timestamps[scene_idx][1])
             final_start_time = scene_timestamps[scene_idx][0]
             final_end_time = scene_timestamps[scene_idx][1]
             curr_energy = energy[energy_idx]
             # check the end of the scene time. if less than set num of seconds, pick next scene as well
             event_duration = final_end_time - final_start_time
-            while event_duration < min_duration:
+            while event_duration < min_duration and scene_idx < len(scene_timestamps) - 1 and energy_idx < len(energy) - 1:
                 scene_idx += 1
                 energy_idx += 1
+                # print(len(scene_timestamps), scene_idx)
                 final_end_time = scene_timestamps[scene_idx][1]
                 curr_energy += energy[energy_idx]
                 event_duration = final_end_time - final_start_time
             if event_duration > 40:
                 split = (final_start_time + final_end_time) // 2
-                final_time_stamps.append((final_start_time, split, curr_energy / 2))
-                final_time_stamps.append((split + 1, final_end_time, curr_energy / 2))
+                final_time_stamps.append((final_start_time, split, curr_energy))
+                final_time_stamps.append((split + 1, final_end_time, curr_energy))
             else:
                 final_time_stamps.append((final_start_time, final_end_time, curr_energy))
             latest_timestamp = final_end_time
@@ -222,10 +219,10 @@ class Video2Highlight:
         ):
         if annotate_original:
             raise NotImplementedError
-        self.video_dir = self.root_dir / video_path.stem / 'clips'
-        self.video_dir.mkdir(exist_ok=True, parents=True)
+        video_dir = self.root_dir / video_path.stem / 'clips'
+        video_dir.mkdir(exist_ok=True, parents=True)
         if write_metadata:
-            metadata_path = self.video_dir / 'metadata.csv'
+            metadata_path = video_dir / 'metadata.csv'
             data = {
                 'filename': [],
                 'rmse': [],
@@ -254,15 +251,15 @@ class Video2Highlight:
         for start, end, rmse in final_timestamps:
             # print(start, end)
             # continue
-            # highlight_clip = clip.subclip(start, end)
-            # highlight_clip = Video2Highlight.center_crop(
-            #     highlight_clip, self.width, self.height
-            # )
+            highlight_clip = clip.subclip(start, end)
+            highlight_clip = Video2Highlight.center_crop(
+                highlight_clip, self.width, self.height
+            )
             filename=f"highlight_{start}-{end}.mp4"
-            filepath = self.video_dir / filename
-            # if os.path.exists(filepath):
-            #     os.remove(filepath)
-            # highlight_clip.write_videofile(str(filepath))
+            filepath = video_dir / filename
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            highlight_clip.write_videofile(str(filepath))
             if write_metadata:
                 data['filename'].append(str(filepath))
                 data['rmse'].append(rmse)
@@ -270,20 +267,53 @@ class Video2Highlight:
                 data['end_time'].append(end)
                 # print(data)
         clip.close()
-        metadata_df = pd.DataFrame(data)
-        metadata_df.to_csv(metadata_path, index=False)
+        if write_metadata:
+            metadata_df = pd.DataFrame(data)
+            metadata_df.to_csv(metadata_path, index=False)
+
+def get_latest_file(dirpath:Path):
+    global queue
+    global processed_files
+    files = dirpath.rglob('*.mp4')
+    sorted_by_oldest_file_created = sorted(files, key=lambda x: x.stat().st_ctime)
+    for oldest_file_created in sorted_by_oldest_file_created:
+        if oldest_file_created not in set(processed_files):
+            queue.append(oldest_file_created)
+            processed_files.append(oldest_file_created)
+            return
+
+def process_files(obj:Video2Highlight, dirpath:Path, waitfor):
+    global queue
+    while True:
+        get_latest_file(dirpath)
+        while len(queue) == 0:
+            # print('waiting...')
+            continue
+        filepath:Path = queue.pop(0)
+        print(filepath)
+        while True:
+            try:
+                size1 = filepath.stat().st_size
+                time.sleep(waitfor)  # wait for specified second
+                size2 = filepath.stat().st_size
+                print(size1, type(size1), size2, type(size2), size2 - size1)
+                if size1 == size2:  # if the file size hasn't changed, break the loop
+                    break
+            except OSError:
+                pass  # if the file is not accessible, skip it
+        obj.create_highlights_from_video(Path(filepath), write_metadata=True)
+
 
 
 if __name__ == '__main__':
     # processed_files = []
     # input_dir = 'path/to/dir'
-    path = Path('screen-recordings\\2024-02-22 15-51-19.mp4')
-    highlight_obj = Video2Highlight()
-    highlight_obj.create_highlights_from_video(path, write_metadata=True)
+    # path = Path('screen-recordings\\2024-02-22 15-51-19.mp4')
 
-    # while True:
-    #     try:
-    #         filepaths = glob.glob(input_dir)
-    #         for path in filepaths:
-    #             if path not in processed_files:
-                    
+    highlight_obj = Video2Highlight()
+    # highlight_obj.create_highlights_from_video(path, write_metadata=True)
+
+    folder_to_monitor = Path('screen-recordings') # path to dir where recordings are being saved
+    queue = list()
+    processed_files = list()
+    process_files(highlight_obj, folder_to_monitor, waitfor=20) # waitfor 20 seconds before checking for file update
