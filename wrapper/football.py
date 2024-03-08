@@ -86,18 +86,18 @@ class FootballApi(BaseGameApi):
         timeline_minutes_returned = []
         while True:
             response = self.app.get_match(match_key=match_key)
-            print('Hit API')
+            # print('Hit API')
             status_code = response['status_code']
             if status_code == self.SUCCESS_CODE:
                 if save and response != prev_response:
                     # assert match_short_code and tournament_short_code, ValueError('short codes must be provided if save is set to True')
-                    teamA = response['teams'][response['teams'].keys()[0]]['code']
-                    teamB = response['teams'][response['teams'].keys()[1]]['code']
-                    match_short_code = f'{teamA} vs {teamB}'
-                    tournament_short_code = response['data']['match']['tournament']['name']
-                    save_dir:Path = self.response_save_dir / tournament_short_code / match_short_code
-                    save_dir.mkdir(exist_ok=True, parents=True)
-                    save_path = save_dir / f'match.json'
+                    # teamA = response['teams'][response['teams'].keys()[0]]['code']
+                    # teamB = response['teams'][response['teams'].keys()[1]]['code']
+                    # match_short_code = f'{teamA} vs {teamB}'
+                    # tournament_short_code = response['data']['match']['tournament']['name']
+                    # save_dir:Path = self.response_save_dir / tournament_short_code / match_short_code
+                    # save_dir.mkdir(exist_ok=True, parents=True)
+                    save_path = self.response_save_dir / f'match.json'
                     FootballApi.write_json_to_file(response, save_path)
                     prev_response = response
                 timelines = response['data']['timeline']
@@ -112,7 +112,7 @@ class FootballApi(BaseGameApi):
                     if num_retries == max_retries:
                         break
                 processed_flag = False
-                time.sleep(15)
+                time.sleep(60)
             else:
                 return response, status_code
         

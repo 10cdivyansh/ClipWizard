@@ -17,9 +17,13 @@ class Streamer:
         self.client = (
             obs.ReqClient(host=self.host, port=self.port, password=self.password, timeout=3)
         )
+        resp = self.client.get_version()
+        assert float(resp.obs_web_socket_version[:-2]) >= 5.3
         self.set_scene()
-        print(self.client.get_output_settings())
-        self.client.set_output_settings('Recording Path', os.path.abspath(self.recordings_dir))
+        # self.client.set_profile_parameter('Output', 'RecordingPath', os.path.abspath(self.recordings_dir))
+        self.client.set_record_directory(os.path.abspath(self.recordings_dir))
+        # print(self.client.get_profile_parameter('Output', 'RecordingPath'))
+        # aaa
         # print('Set destination')
 
     def set_scene(self):
@@ -65,7 +69,7 @@ if __name__ == '__main__':
     # print('stop')
     stream_obj = Streamer(recordings_dir='data\\1709806907\\recordings')
     for _ in range(5):
-        filepath = stream_obj.record(interval=20)
+        filepath = stream_obj.record(interval=10)
         print(filepath)
         # add to queue and process highlights
         time.sleep(1)

@@ -21,8 +21,8 @@ class Video2Highlight:
         self.root_dir = Path(root_dir) if not isinstance(root_dir, Path) else root_dir
         self.width = 1082
         self.height = 1624
-        # self.audio_dir = self.root_dir / 'audio'
-        # self.audio_dir.mkdir(exist_ok=True, parents=True)
+        self.audio_dir = self.root_dir / 'audio'
+        self.audio_dir.mkdir(exist_ok=True, parents=True)
 
     def get_audio_from_video(self, clip: VideoFileClip, audio_filepath: str):
         # clip = VideoFileClip(video_path)
@@ -295,11 +295,11 @@ class Video2Highlight:
             raise NotImplementedError
         # recording_start_unix = Video2Highlight.convert_to_unix(video_path.stem)
         recording_start_unix = int(video_path.stem)
-        video_dir = self.root_dir / video_path.stem / 'clips'
+        video_dir:Path = self.root_dir / match_key / 'clips'
         video_dir.mkdir(exist_ok=True, parents=True)
-        preview_dir = self.root_dir / video_path.stem / 'preview'
+        preview_dir:Path = self.root_dir / match_key / 'preview'
         preview_dir.mkdir(exist_ok=True, parents=True)
-        static_dir = self.root_dir / video_path.stem / 'static'
+        static_dir:Path = self.root_dir / match_key / 'static'
         static_dir.mkdir(exist_ok=True, parents=True)
         if write_metadata:
             metadata_path = video_dir / 'metadata.csv'
@@ -311,7 +311,7 @@ class Video2Highlight:
             }
 
         clip = VideoFileClip(str(video_path))
-        audio_filepath = self.root_dir / video_path.stem / video_path.with_suffix('.wav').name
+        audio_filepath = self.audio_dir / video_path.with_suffix('.wav').name
         audio, sr = self.get_audio_from_video(clip, str(audio_filepath))
         # clip, audio = self.remove_silent_parts(audio, sr, clip)
         filtered_audio = self.filter_audio(audio, sr)
@@ -336,7 +336,7 @@ class Video2Highlight:
             highlight_clip = Video2Highlight.center_crop(
                 highlight_clip, self.width, self.height
             )
-            filename=f"highlight_{unix_start}-{unix_end}.mp4"
+            filename=f"{unix_start}-{unix_end}.mp4"
             filepath = video_dir / filename
             if os.path.exists(filepath):
                 os.remove(filepath)
