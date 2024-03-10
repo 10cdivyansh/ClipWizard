@@ -1,8 +1,13 @@
 from datetime import datetime
 import obsws_python as obs
+import logging
 import time
 import glob
+import sys
 import os
+
+logging.basicConfig(stream=sys.stdout, level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 class Streamer:
@@ -20,15 +25,17 @@ class Streamer:
         resp = self.client.get_version()
         assert float(resp.obs_web_socket_version[:-2]) >= 5.3
         self.set_scene()
+        logger.info('Scene set')
         # self.client.set_profile_parameter('Output', 'RecordingPath', os.path.abspath(self.recordings_dir))
         self.client.set_record_directory(os.path.abspath(self.recordings_dir))
+        logger.info('Recording dir set')
         # print(self.client.get_profile_parameter('Output', 'RecordingPath'))
         # aaa
         # print('Set destination')
 
     def set_scene(self):
         self.client.set_input_mute(name='Mic/Aux', muted=True)
-        self.client.set_input_mute(name='Desktop Audio', muted=False)
+        self.client.set_input_mute(name='Desktop Audio', muted=True)
         self.client.set_current_program_scene(self.scene_name)
 
     def get_latest_recording(self):

@@ -1,8 +1,14 @@
 from wrapper.base import BaseGameApi
-from jsondiff import diff
+from datetime import datetime
+# from jsondiff import diff
 from pathlib import Path
+import logging
 # import asyncio
 import time
+import sys
+
+logging.basicConfig(stream=sys.stdout, level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 """
 Flow:
@@ -86,7 +92,7 @@ class FootballApi(BaseGameApi):
         timeline_minutes_returned = []
         while True:
             response = self.app.get_match(match_key=match_key)
-            # print('Hit API')
+            logger.info('Hit API')
             status_code = response['status_code']
             if status_code == self.SUCCESS_CODE:
                 if save and response != prev_response:
@@ -100,14 +106,23 @@ class FootballApi(BaseGameApi):
                     save_path = self.response_save_dir / f'match.json'
                     FootballApi.write_json_to_file(response, save_path)
                     prev_response = response
+                    num_retries = 0
+                # if response['data']['match']['status'] == 'not_started':
+                #     print(response['data']['match']['start']['timestamp'], int(datetime.now().timestamp()))
+                #     pause_sec = response['data']['match']['start']['timestamp'] - int(datetime.now().timestamp()) 
+                #     if pause_sec > 0:
+                #         logger.info(f'Match not started yet. Pausing for {pause_sec} seconds...')
+                #         time.sleep(pause_sec)
+                #         continue
                 timelines = response['data']['timeline']
-                if len(timelines) != 0:
+                if timelines and len(timelines) != 0:
                     for timeline in timelines:
                         if timeline['time']['minute'] not in timeline_minutes_returned:
                             processed_flag = True
                             timeline_minutes_returned.append(timeline['time']['minute'])
                             yield timeline
                 if not processed_flag:
+                    logger.info('No update in API response.')
                     num_retries += 1
                     if num_retries == max_retries:
                         break
@@ -122,13 +137,15 @@ class FootballApi(BaseGameApi):
         match_date: in format of YYYY-MM
         '''
         # response = self.app.get_recent_tournaments()
-        tournament_key = '1035087099461767169'
-        # response = self.app.get_tou(tournament_key=tournament_key)
-        url = f'https://api.footballapi.com/v1/tournament/{tournament_key}/matches/'
-        response = self.app.get_response(url)
+        
+        # tournament_key = '1673589808179580929'
+        # url = f'https://api.footballapi.com/v1/tournament/{tournament_key}/matches/'
+        # response = self.app.get_response(url)
+        
         # round_key = '1673592173540544516'
         # round_detail_url = f'https://api.footballapi.com/v1/tournament/{tournament_key}/round-detail/{round_key}/'
         # response = self.app.get_response(round_detail_url)
-        # match_key = '1673625199481851936'
-        # response = self.app.get_match(match_key=match_key)
+        
+        match_key = '1675452824412098573'
+        response = self.app.get_match(match_key=match_key)
         return response

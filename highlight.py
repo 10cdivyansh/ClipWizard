@@ -8,12 +8,16 @@ import noisereduce as nr
 from PIL import Image
 import pandas as pd
 import numpy as np
+import logging
 import librosa
 import time
 import math
 import cv2
+import sys
 import os
 
+logging.basicConfig(stream=sys.stdout, level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 class Video2Highlight:
@@ -294,6 +298,7 @@ class Video2Highlight:
         if annotate_original:
             raise NotImplementedError
         # recording_start_unix = Video2Highlight.convert_to_unix(video_path.stem)
+        match_key = str(match_key)
         recording_start_unix = int(video_path.stem)
         video_dir:Path = self.root_dir / match_key / 'clips'
         video_dir.mkdir(exist_ok=True, parents=True)
@@ -322,7 +327,7 @@ class Video2Highlight:
             if math.floor(start)!=math.floor(end)
         ]
         print(scene_timestamps)
-        timestamps, energy = self.detect_audio_event(filtered_audio, sr, 2)
+        timestamps, energy = self.detect_audio_event(filtered_audio, sr, 2.5)
         event_timestamps = sorted(list(set(map(math.floor, timestamps))))
         print(event_timestamps)
         final_timestamps = self.get_final_highlight_timestamps(event_timestamps, scene_timestamps, energy, min_duration=15)

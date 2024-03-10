@@ -22,9 +22,18 @@ def convert_unix_to_ist(unix_timestamp):
 
 def get_confirmed_highlights(dir_path:Path, timeline:dict):
     # confirmed = []
+    key_to_use = 'created'
+    if key_to_use not in timeline['data']:
+        key_to_use = 'at'
+    if key_to_use not in timeline['data']:
+        key_to_use = 'updated'
     if not timeline['event'] in PRIORITY_EVENTS:
         return False
-    event_unix = int(timeline['data']['created'])
+    # try:
+    event_unix = int(timeline['data'][key_to_use])
+    # except KeyError:
+
+        # event_unix = int(timeline['data']['at'])
     for path in dir_path.rglob('*.mp4'):
         name = path.stem
         start_unix, end_unix = name.split('-')
