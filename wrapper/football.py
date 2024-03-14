@@ -146,6 +146,8 @@ class FootballApi(BaseGameApi):
         # round_detail_url = f'https://api.footballapi.com/v1/tournament/{tournament_key}/round-detail/{round_key}/'
         # response = self.app.get_response(round_detail_url)
         
-        match_key = '1675452824412098573'
-        response = self.app.get_match(match_key=match_key)
+        # match_key = '1675452824412098573'
+        # response = self.app.get_match(match_key=match_key)
+
+        response = self.app.get_tournament_team(tournament_key='1673589808179580929', team_key='1024500836753084417')
         return response
