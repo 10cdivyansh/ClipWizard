@@ -287,6 +287,18 @@ class Video2Highlight:
             file_path.unlink()
         return webp_path
 
+    @staticmethod
+    def get_metadata_from_csv(path:Path):
+        data = {
+            'filename': [],
+            'rmse': [],
+            'start_time': [],
+            'end_time': []
+        }
+        if path.exists():
+            data = pd.read_csv(path).to_dict(orient='list')
+        return data
+
     def create_highlights_from_video(
             self, 
             video_path: Path,
@@ -308,12 +320,7 @@ class Video2Highlight:
         static_dir.mkdir(exist_ok=True, parents=True)
         if write_metadata:
             metadata_path = video_dir / 'metadata.csv'
-            data = {
-                'filename': [],
-                'rmse': [],
-                'start_time': [],
-                'end_time': []
-            }
+            data = Video2Highlight.get_metadata_from_csv(metadata_path)
 
         clip = VideoFileClip(str(video_path))
         audio_filepath = self.audio_dir / video_path.with_suffix('.wav').name
