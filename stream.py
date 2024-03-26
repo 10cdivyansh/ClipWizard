@@ -11,14 +11,22 @@ logger = logging.getLogger(__name__)
 
 
 class Streamer:
-    def __init__(self, recordings_dir='screen-recordings') -> None:
+    def __init__(
+            self,
+            source_url, 
+            scene_name='sample-scene', 
+            source_name='sample-source',
+            recordings_dir='screen-recordings'
+    ) -> None:
         self.host = 'localhost'
         self.port = 4455
         self.password = '3ITud3yzXGTATaxI'
         self.timeout = 3
         self.recordings_dir = recordings_dir
         os.makedirs(self.recordings_dir, exist_ok=True)
-        self.scene_name = 'highlight'
+        self.scene_name = scene_name
+        self.source_name = source_name
+        self.url = source_url
         self.client = (
             obs.ReqClient(host=self.host, port=self.port, password=self.password, timeout=3)
         )
@@ -26,17 +34,42 @@ class Streamer:
         assert float(resp.obs_web_socket_version[:-2]) >= 5.3
         self.set_scene()
         logger.info('Scene set')
-        # self.client.set_profile_parameter('Output', 'RecordingPath', os.path.abspath(self.recordings_dir))
         self.client.set_record_directory(os.path.abspath(self.recordings_dir))
         logger.info('Recording dir set')
-        # print(self.client.get_profile_parameter('Output', 'RecordingPath'))
-        # aaa
-        # print('Set destination')
 
     def set_scene(self):
+        input_settings = {
+            'url':self.url, 
+            'width':1280, 
+            'height':720
+        }
         self.client.set_input_mute(name='Mic/Aux', muted=True)
         self.client.set_input_mute(name='Desktop Audio', muted=True)
+        scene_names = [scene_dict['sceneName'] for scene_dict in self.client.get_scene_list().__dict__['scenes']]
+        if self.scene_name not in scene_names:
+            self.client.create_scene(self.scene_name)
+        source_names = [item_dict['sourceName'] for item_dict in self.client.get_scene_item_list(self.scene_name).__dict__['scene_items']]
+        if self.source_name not in source_names:
+            self.client.create_input(sceneName=self.scene_name, inputName=self.source_name, inputKind='browser_source', 
+                                     inputSettings=input_settings, sceneItemEnabled=True)
+        # print(self.client.get_scene_item_id(self.scene_name, self.source_name).__dict__)
+        # aaa
+        source_id = self.client.get_scene_item_id(self.scene_name, self.source_name).scene_item_id
+        # print(self.client.get_input_settings(name=self.source_name).__dict__)
+        transform = self.client.get_scene_item_transform(self.scene_name, source_id)
+        # print(transform.scene_item_transform)
+        transform.scene_item_transform['cropLeft'] = 185
+        transform.scene_item_transform['cropRight'] = 180
+        transform.scene_item_transform['cropTop'] = 0
+        transform.scene_item_transform['cropBottom'] = 60
+        transform.scene_item_transform['boundsWidth'] = 1280
+        transform.scene_item_transform['boundsHeight'] = 720
+        transform.scene_item_transform['boundsType'] = 'OBS_BOUNDS_SCALE_TO_WIDTH'
+        # transform.scene_item_transform['scaleX'] = 1280
+        # transform.scene_item_transform['scaleY'] = 720
         self.client.set_current_program_scene(self.scene_name)
+        self.client.open_input_interact_dialog(self.source_name)
+        self.client.set_scene_item_transform(self.scene_name, source_id, transform.scene_item_transform)
 
     def get_latest_recording(self):
         files = glob.glob(os.path.join(self.recordings_dir, '*.mp4'))
@@ -75,8 +108,8 @@ if __name__ == '__main__':
     # client.stop_record()
     # print('stop')
     stream_obj = Streamer(recordings_dir='data\\1709806907\\recordings')
-    for _ in range(5):
-        filepath = stream_obj.record(interval=10)
-        print(filepath)
-        # add to queue and process highlights
-        time.sleep(1)
+    # for _ in range(5):
+    #     filepath = stream_obj.record(interval=10)
+    #     print(filepath)
+    #     # add to queue and process highlights
+    #     time.sleep(1)
