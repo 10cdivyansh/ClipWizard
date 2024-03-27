@@ -119,7 +119,7 @@ class Video2Highlight:
     def detect_audio_event(self, audio, sr, lower_threshold_multiplier=2, frame_length=2048, hop_length=512):
         rmse = librosa.feature.rms(y=audio, frame_length=frame_length, hop_length=hop_length)[0]
         # Define a threshold for audio spike detection
-        lower_threshold = 0.01 + np.mean(rmse) + lower_threshold_multiplier * np.std(rmse)
+        lower_threshold = 0.01 + np.mean(rmse) + (lower_threshold_multiplier * np.std(rmse))
         # Identify time frames with high audio energy (potential highlights)
         threshold_multiplier = (20 * np.mean(rmse)) + 2.6
         lower_threshold = np.mean(rmse) + (threshold_multiplier * np.std(rmse))
@@ -290,7 +290,9 @@ class Video2Highlight:
     @staticmethod
     def get_metadata_from_csv(path:Path):
         data = {
-            'filename': [],
+            'clip_path': [],
+            'webp_path': [],
+            'static_path': [],
             'rmse': [],
             'start_time': [],
             'end_time': []
@@ -334,12 +336,13 @@ class Video2Highlight:
             if math.floor(start)!=math.floor(end)
         ]
         print(scene_timestamps)
-        timestamps, energy = self.detect_audio_event(filtered_audio, sr, 2.5)
+        timestamps, energy = self.detect_audio_event(filtered_audio, sr, lower_threshold_multiplier=100)
         event_timestamps = sorted(list(set(map(math.floor, timestamps))))
         print(event_timestamps)
         final_timestamps = self.get_final_highlight_timestamps(event_timestamps, scene_timestamps, energy, min_duration=15)
         unix_final_timestamps = Video2Highlight.timestamps_to_unix(final_timestamps, recording_start_unix)
         print(final_timestamps, unix_final_timestamps)
+        paths = []
         
         for (start, end, rmse), (unix_start, unix_end, _) in zip(final_timestamps, unix_final_timestamps):
             # print(start, end)
@@ -358,18 +361,21 @@ class Video2Highlight:
             gif_filepath = preview_dir / gif_filename
             if os.path.exists(webp_filepath):
                 os.remove(webp_filepath)
-            static_filename = filename.replace('.mp4', '.jpg')
+            static_filename = filename.replace('.mp4', '.png')
             static_filepath = static_dir / static_filename
             if os.path.exists(static_filepath):
                 os.remove(static_filepath)
-            highlight_clip.write_videofile(str(filepath))
+            highlight_clip.write_videofile(str(filepath), ffmpeg_params=['-c:v', 'mpeg4'])
             gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=(720, 405), remove=False)
             webp_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=webp_filepath, remove=True)
             # highlight_clip.subclip(0, 4).write_videofile(str(webp_filepath), codec='libwebp')
             static_img = cv2.cvtColor(cv2.resize(highlight_clip.get_frame(0.5), (405, 720)), cv2.COLOR_BGR2RGB)
             cv2.imwrite(str(static_filepath), static_img)
+            paths.append((filepath, webp_filepath))
             if write_metadata:
-                data['filename'].append(str(filepath))
+                data['clip_path'].append(str(filepath))
+                data['webp_path'].append(str(webp_filepath))
+                data['static_path'].append(str(static_filepath))
                 data['rmse'].append(rmse)
                 data['start_time'].append(unix_start)
                 data['end_time'].append(unix_end)
@@ -378,6 +384,7 @@ class Video2Highlight:
         if write_metadata:
             metadata_df = pd.DataFrame(data)
             metadata_df.to_csv(metadata_path, index=False)
+        return paths
 
 def get_latest_file(dirpath:Path):
     global queue
