@@ -13,9 +13,14 @@ from util import create_preview_with_branding, create_clip_with_branding
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-def worker1(interval, process_queue:multiprocessing.Queue, run_flag, pause_flag, recordings_dir, start_timestamp):
+def worker1(interval, process_queue:multiprocessing.Queue, run_flag, pause_flag, recordings_dir, start_timestamp, url, scene_name, source_name):
     # print(recordings_dir.value.decode("utf-8"))
-    streamer_obj = Streamer(recordings_dir=recordings_dir.value.decode("utf-8"))
+    streamer_obj = Streamer(
+        source_url=url,
+        scene_name=scene_name,
+        source_name=source_name,
+        recordings_dir=recordings_dir.value.decode("utf-8")
+    )
     # print(pause_flag.value)
     # curr_timestamp = int(datetime.now().timestamp())
     while True:
@@ -131,10 +136,13 @@ if __name__ == "__main__":
     SESSION = 'first_half'
     CATEGORY_ID = 32
     SHARE_TEXT = "Follow LaLiga matches on Bobble AI Keyboard to get latest highlights, videos and memes: <Invite Link>"
+    URL = 'https://youtu.be/GrIOmtbyHNc?si=l0Qep95GpaidsXhR&t=416'
+    SCENE_NAME = 'highlight'
+    SOURCE_NAME = 'youtube'
 
     
     # Create processes
-    p1 = multiprocessing.Process(target=worker1, args=(DURATION, processing_queue, run_flag, pause_flag, RECORDINGS_DIR, START_EPOCH))
+    p1 = multiprocessing.Process(target=worker1, args=(DURATION, processing_queue, run_flag, pause_flag, RECORDINGS_DIR, START_EPOCH, URL, SCENE_NAME, SOURCE_NAME))
     p2 = multiprocessing.Process(target=worker2, args=(MATCH_KEY, processing_queue, upload_queue, run_flag, pause_flag, HIGHLIGHTS_DIR, BRAND_IDS, SHARE_TEXT, CATEGORY_ID))
     p3 = multiprocessing.Process(target=worker3, args=(upload_queue,))
     # p4 = multiprocessing.Process(target=worker4, args=(upload_queue))
