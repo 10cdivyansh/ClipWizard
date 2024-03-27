@@ -57,18 +57,23 @@ class Streamer:
             # self.client.create_input(sceneName=self.scene_name, inputName=self.source_name, inputKind='browser')
         self.client.set_input_settings(self.source_name, input_settings, False)
         source_id = self.client.get_scene_item_id(self.scene_name, self.source_name).scene_item_id
-        # print(self.client.get_input_settings(name=self.source_name).__dict__)
         transform = self.client.get_scene_item_transform(self.scene_name, source_id)
-        # print(transform.scene_item_transform)
-        transform.scene_item_transform['cropLeft'] = 185
-        transform.scene_item_transform['cropRight'] = 180
-        transform.scene_item_transform['cropTop'] = 0
-        transform.scene_item_transform['cropBottom'] = 70
-        transform.scene_item_transform['boundsWidth'] = 1280
-        transform.scene_item_transform['boundsHeight'] = 720
-        transform.scene_item_transform['boundsType'] = 'OBS_BOUNDS_SCALE_TO_WIDTH'
-        # transform.scene_item_transform['scaleX'] = 1280
-        # transform.scene_item_transform['scaleY'] = 720
+        if 'youtu.be' in self.url or 'youtube' in self.url:
+            transform.scene_item_transform['cropLeft'] = 20
+            transform.scene_item_transform['cropRight'] = 465
+            transform.scene_item_transform['cropTop'] = 80
+            transform.scene_item_transform['cropBottom'] = 195
+            transform.scene_item_transform['boundsWidth'] = 1280
+            transform.scene_item_transform['boundsHeight'] = 720
+            transform.scene_item_transform['boundsType'] = 'OBS_BOUNDS_SCALE_TO_WIDTH'
+        elif 'jiocinema' in self.url:
+            transform.scene_item_transform['cropLeft'] = 185
+            transform.scene_item_transform['cropRight'] = 180
+            transform.scene_item_transform['cropTop'] = 0
+            transform.scene_item_transform['cropBottom'] = 70
+            transform.scene_item_transform['boundsWidth'] = 1280
+            transform.scene_item_transform['boundsHeight'] = 720
+            transform.scene_item_transform['boundsType'] = 'OBS_BOUNDS_SCALE_TO_WIDTH'
         self.client.set_current_program_scene(self.scene_name)
         # self.client.open_input_interact_dialog(self.source_name)
         # print(transform.scen)
@@ -112,9 +117,9 @@ if __name__ == '__main__':
     # client.stop_record()
     # print('stop')
     stream_obj = Streamer(
-        source_url='https://www.jiocinema.com',
+        source_url='https://youtu.be/GrIOmtbyHNc?si=l0Qep95GpaidsXhR&t=416',
         scene_name='highlight-test',
-        source_name='jiocinema',
+        source_name='youtube',
         recordings_dir='data\\1709806907\\recordings')
     # for _ in range(5):
     #     filepath = stream_obj.record(interval=10)
