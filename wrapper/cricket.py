@@ -1,4 +1,7 @@
-from base import BaseGameApi
+try:
+    from wrapper.base import BaseGameApi
+except:
+    from base import BaseGameApi
 from datetime import datetime
 from pathlib import Path
 import pycricket
@@ -20,8 +23,8 @@ class CricketApi(BaseGameApi):
         self.storage_handler = pycricket.RcaStorageHandler()
         self.PROJECT_KEY = os.environ['CRICKET_PROJECT_KEY']
         self.API_KEY = os.environ['CRICKET_API_KEY']
-        self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048156782424396493')
-        self.storage_handler.set_value('expires', 1711463513.839979)
+        self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048157487675628905')
+        self.storage_handler.set_value('expires', 1711631658.454116)
         self.authenticate()
         self.response_save_dir = response_save_dir
         self.response_save_dir.mkdir(exist_ok=True, parents=True)
@@ -41,7 +44,6 @@ class CricketApi(BaseGameApi):
             response_data = response.json()
         else:
             response = requests.get(url, json=params, headers=headers)
-            print(response.content)
             response_data = response.json()
         if not response_data['http_status_code'] == self.SUCCESS_CODE:
             if "status_msg" in response_data:
@@ -56,8 +58,8 @@ class CricketApi(BaseGameApi):
             params = {}
             params["api_key"] = self.API_KEY
             auth_url = self.api_path + f"core/{self.PROJECT_KEY}/auth/"
-            response = self.get_response(auth_url, params, "post")
-            if 'auth' in response:
+            response = self.get_response(auth_url, params, method="post")
+            if not response['error']:
                 self.storage_handler.set_value("rs_token", response['data']['token'])
                 self.storage_handler.set_value("expires", response['data']['expires'])
                 logger.info('Getting new access token')
@@ -105,8 +107,15 @@ class CricketApi(BaseGameApi):
         header['rs-token'] = self.get_active_token()
         response = self.get_response(url, headers=header, method="get")
         return response
+    
+    def get_tournament_fixtures(self, tournament_key):
+        url = self.api_path + f'cricket/{self.PROJECT_KEY}/tournament/{tournament_key}/fixtures/'
+        header = {}
+        header['rs-token'] = self.get_active_token()
+        response = self.get_response(url, headers=header, method="get")
+        return response
 
-    def get_live_match_feed(self, match_key, save=False, max_retries=5):
+    def get_live_match_feed_generator(self, match_key, save=False, max_retries=5):
         prev_response = {}
         processed_flag = False
         num_retries = 0
@@ -138,6 +147,29 @@ class CricketApi(BaseGameApi):
             else:
                 return response, status_code
             
+    def get_live_match_feed(self, match_key, save=False, max_retries=5):
+        prev_response = {}
+        # processed_flag = False
+        # num_retries = 0
+        # timeline_minutes_returned = []
+        # timelines = []
+        while True:
+            response = self.get_match(match_key=match_key)
+            logger.info('Hit API at: ', time.time())
+            save_path = self.response_save_dir / f'match-{match_key}.json'
+            # with save_path.open(encoding='utf-8') as f:
+            #     response = json.load(f)
+            # logger.info('Hit API')
+            status_code = response['http_status_code']
+            if status_code == self.SUCCESS_CODE:
+                if save and response != prev_response:
+                    CricketApi.write_json_to_file(response, save_path)
+                    prev_response = response
+                timelines = list(response['data']['play']['related_balls'].items())
+                return timelines, status_code
+            else:
+                return [], status_code
+            
 
 
 if __name__ == '__main__':
@@ -145,11 +177,13 @@ if __name__ == '__main__':
     token = api.get_active_token()
     print('********', token)
     # tournament_key = 'a-rz--cricket--bcci--iplt20--2024-XC10'
+    # response = api.get_tournament_fixtures(tournament_key)
     # matches_response = api.get_tournament_data(tournament_key)
     # print(matches_response)
-    # with open('response\\cricket\\ipl-tournament.json', 'w') as f:
-    #     json.dump(matches_response, f, indent=2)
-    match_key = 'a-rz--cricket--3h1761250019937349664'
-    timelines = api.get_live_match_feed(match_key, save=True)
-    for timeline in timelines:
-        print(timeline)
+    match_key = 'a-rz--cricket--DM1761250027541622823'
+    response = api.get_match(match_key)
+    with open('data\\a-rz--cricket--DM1761250027541622823\\response\match-a-rz--cricket--DM1761250027541622823.json', 'w') as f:
+        json.dump(response, f, indent=2)
+    # timelines = api.get_live_match_feed(match_key, save=True)
+    # for timeline in timelines:
+    #     print(timeline)

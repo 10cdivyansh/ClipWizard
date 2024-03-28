@@ -1,11 +1,13 @@
-from wrapper.base import BaseGameApi
-from datetime import datetime
-# from jsondiff import diff
+try:
+    from wrapper.base import BaseGameApi
+except:
+    from base import BaseGameApi
 from pathlib import Path
+import pyfootball
 import logging
-# import asyncio
 import time
 import sys
+import os
 
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -21,6 +23,16 @@ Flow:
 class FootballApi(BaseGameApi):
     def __init__(self, response_save_dir=Path('response', 'football')) -> None:
         super().__init__()
+        self.handler = pyfootball.RfaStorageHandler()
+        self.app = pyfootball.RfaApp(
+            access_key=os.environ['ACCESS_KEY'],
+            secret_key=os.environ['SECRET_KEY'],
+            app_id=os.environ['APP_ID'],
+            device_id=os.environ['DEVICE_ID'],
+            store_handler=self.handler
+        )
+        # self.access_token = self.authorize()
+        self.app.auth()
         self.response_save_dir = response_save_dir
         self.response_save_dir.mkdir(exist_ok=True, parents=True)
     
@@ -150,4 +162,4 @@ class FootballApi(BaseGameApi):
         # response = self.app.get_match(match_key=match_key)
 
         response = self.app.get_tournament_team(tournament_key='1673589808179580929', team_key='1024500836753084417')
-        return response
+        print(response)

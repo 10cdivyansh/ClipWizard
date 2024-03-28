@@ -3,7 +3,6 @@ from zoneinfo import ZoneInfo
 import pytz
 from datetime import datetime
 from pathlib import Path
-import pyfootball
 import json
 import os
 
@@ -11,16 +10,6 @@ import os
 class BaseGameApi:
     def __init__(self) -> None:
         load_dotenv()
-        self.handler = pyfootball.RfaStorageHandler()
-        self.app = pyfootball.RfaApp(
-            access_key=os.environ['ACCESS_KEY'],
-            secret_key=os.environ['SECRET_KEY'],
-            app_id=os.environ['APP_ID'],
-            device_id=os.environ['DEVICE_ID'],
-            store_handler=self.handler
-        )
-        # self.access_token = self.authorize()
-        self.app.auth()
         self.SUCCESS_CODE = 200
         # self.timezone = pytz.timezone('Asia/Kolkata')
         # self.zoneinfo = ZoneInfo('Asia/Kolkata')
