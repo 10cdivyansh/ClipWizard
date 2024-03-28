@@ -13,9 +13,9 @@ PRIORITY_EVENTS = {
         'penalty'
     ],
     'cricket': [
-        'bowled',
         'wicket',
-        'six'
+        'six',
+        'four'
     ]
 }
 
@@ -32,11 +32,17 @@ def convert_unix_to_ist(unix_timestamp):
 
 def isPriority_cricket(timeline):
     # sixer
-    if timeline['batsman']['is_six']:
-        return True
+    if 'six' in PRIORITY_EVENTS['cricket']:
+        if timeline['batsman']['is_six']:
+            return True
+    # four
+    if 'four' in PRIORITY_EVENTS['cricket']:
+        if timeline['batsman']['is_four']:
+            return True
     # wicket
-    if timeline['bowler']['is_wicket']:
-        return True
+    if 'wicket' in PRIORITY_EVENTS['cricket']:
+        if timeline['bowler']['is_wicket']:
+            return True
     return False
 
 def get_confirmed_highlights(dir_path:Path, timeline:dict, sport:str):
@@ -71,6 +77,34 @@ def get_confirmed_highlights(dir_path:Path, timeline:dict, sport:str):
             # confirmed.append(path)
             return path, static_path
     # return confirmed
+        
+def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str):
+    assert sport in PRIORITY_EVENTS.keys(), f'Invalid sport provided: {sport}.'
+    # confirmed = []
+    if sport == 'football':
+        key_to_use = 'created'
+        if key_to_use not in timeline['data']:
+            key_to_use = 'at'
+        if key_to_use not in timeline['data']:
+            key_to_use = 'updated'
+        if not timeline['event'] in PRIORITY_EVENTS[sport]:
+            return None
+        # try:
+        event_unix = int(timeline['data'][key_to_use])
+    elif sport == 'cricket':
+        key_to_use = 'updated_time'
+        if not key_to_use in timeline or not timeline[key_to_use]:
+            key_to_use = 'entry_time'
+        if not isPriority_cricket(timeline):
+            return None
+        event_unix = int(timeline[key_to_use])
+    name = clip_path.stem
+    start_unix, end_unix = name.split('-')
+    start_unix = int(start_unix)
+    end_unix = int(end_unix)
+    if start_unix <= event_unix <= end_unix:
+        return True
+    return False
 
 def create_preview_with_branding(preview_path:Path, brand_id, save_path, quality=15):
     brand_folder = Path('assets') / 'campaigns' / f'id_{brand_id}'
