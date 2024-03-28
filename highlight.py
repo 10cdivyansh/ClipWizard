@@ -216,7 +216,7 @@ class Video2Highlight:
 
     @staticmethod
     def timestamps_to_unix(timestamps, unix_start_time:int):
-        unix_start_time = datetime.utcfromtimestamp(unix_start_time)
+        unix_start_time = datetime.fromtimestamp(unix_start_time)
         final_timestamps = []
         for start, end, rmse in timestamps:
             unix_start = unix_start_time + timedelta(start)
@@ -343,7 +343,7 @@ class Video2Highlight:
         unix_final_timestamps = Video2Highlight.timestamps_to_unix(final_timestamps, recording_start_unix)
         print(final_timestamps, unix_final_timestamps)
         paths = []
-        
+        offset = 2
         for (start, end, rmse), (unix_start, unix_end, _) in zip(final_timestamps, unix_final_timestamps):
             # print(start, end)
             # continue
@@ -351,7 +351,7 @@ class Video2Highlight:
             highlight_clip = Video2Highlight.center_crop(
                 highlight_clip, self.width, self.height
             )
-            filename=f"{unix_start}-{unix_end}.mp4"
+            filename=f"{recording_start_unix+start-offset}-{recording_start_unix+end+offset}.mp4"
             filepath = video_dir / filename
             if os.path.exists(filepath):
                 os.remove(filepath)
