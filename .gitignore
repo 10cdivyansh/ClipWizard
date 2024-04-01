@@ -6,3 +6,4 @@ screen-recordings*
 response
 .env
 *.mp3
+token.txt
