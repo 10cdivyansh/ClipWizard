@@ -20,11 +20,16 @@ class CricketApi(BaseGameApi):
     def __init__(self, response_save_dir=Path('response', 'cricket')) -> None:
         super().__init__()
         self.api_path = 'https://api.sports.roanuz.com/v5/'
-        self.storage_handler = pycricket.RcaStorageHandler()
+        token_path = response_save_dir / 'token.txt'
+        if not token_path.exists():
+            with token_path.open('w'):
+                pass
+        self.storage_handler = pycricket.RcaFileStorageHandler(path='.\\', name='token.txt')
+        # self.storage_handler = pycricket.RcaStorageHandler()
         self.PROJECT_KEY = os.environ['CRICKET_PROJECT_KEY']
         self.API_KEY = os.environ['CRICKET_API_KEY']
-        self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048157487675628905')
-        self.storage_handler.set_value('expires', 1711631658.454116)
+        self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048159217662463106')
+        self.storage_handler.set_value('expires', 1712044119.773453)
         self.authenticate()
         self.response_save_dir = response_save_dir
         self.response_save_dir.mkdir(exist_ok=True, parents=True)
@@ -59,6 +64,7 @@ class CricketApi(BaseGameApi):
             params["api_key"] = self.API_KEY
             auth_url = self.api_path + f"core/{self.PROJECT_KEY}/auth/"
             response = self.get_response(auth_url, params, method="post")
+            print(response)
             if not response['error']:
                 self.storage_handler.set_value("rs_token", response['data']['token'])
                 self.storage_handler.set_value("expires", response['data']['expires'])
@@ -154,12 +160,12 @@ class CricketApi(BaseGameApi):
         # timeline_minutes_returned = []
         # timelines = []
         while True:
-            response = self.get_match(match_key=match_key)
-            logger.info('Hit API at: ', time.time())
+            # response = self.get_match(match_key=match_key)
+            # logger.info('Hit API at: ' + str(time.time()))
             save_path = self.response_save_dir / f'match-{match_key}.json'
-            # with save_path.open(encoding='utf-8') as f:
-            #     response = json.load(f)
-            # logger.info('Hit API')
+            with save_path.open(encoding='utf-8') as f:
+                response = json.load(f)
+            logger.info('Hit API at: ' + str(time.time()))
             status_code = response['http_status_code']
             if status_code == self.SUCCESS_CODE:
                 if save and response != prev_response:
@@ -180,9 +186,9 @@ if __name__ == '__main__':
     # response = api.get_tournament_fixtures(tournament_key)
     # matches_response = api.get_tournament_data(tournament_key)
     # print(matches_response)
-    match_key = 'a-rz--cricket--DM1761250027541622823'
+    match_key = 'a-rz--cricket--CX1761250034177011757'
     response = api.get_match(match_key)
-    with open('data\\a-rz--cricket--DM1761250027541622823\\response\match-a-rz--cricket--DM1761250027541622823.json', 'w') as f:
+    with open('response\cricket\match-a-rz--cricket--CX1761250034177011757.json', 'w') as f:
         json.dump(response, f, indent=2)
     # timelines = api.get_live_match_feed(match_key, save=True)
     # for timeline in timelines:
