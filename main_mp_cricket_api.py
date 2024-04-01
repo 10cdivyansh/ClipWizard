@@ -63,7 +63,6 @@ def worker1(
     # for path in paths:
     #     process_queue.put(path)
 
-
 def worker2(
         match_key, 
         process_queue:multiprocessing.Queue, 
@@ -104,7 +103,8 @@ def worker3(
     confirmed_timelines = []
     while True:
         clip_path, preview_path = confirmation_queue.get()
-        timelines, status_code = api_obj.get_live_match_feed(match_key, save=False)
+        # time.sleep(10)
+        timelines, status_code = api_obj.get_live_match_feed(match_key, save=True)
         is_highlight = False
         clip_path = Path(clip_path)
         preview_path = Path(preview_path)
@@ -147,7 +147,7 @@ def worker4(
                 clip_path=clip_path,
                 preview_path=preview_path,
                 share_text=share_text,
-                brand_campaign_id=brand_id,
+                brand_campaign_id=-1,
                 category_id=category_id,
                 tags = [f'sports_{match_key}', 'trending']
             )
@@ -190,12 +190,12 @@ def worker4(
 if __name__ == "__main__":
     # Create instances of your classes
     # manager = multiprocessing.Manager()
-    MATCH_KEY = 'a-rz--cricket--DM1761250027541622823' # dummy
-    START_EPOCH = 1711548000
+    MATCH_KEY = 'a-rz--cricket--Vf1761250033078104108' # dummy
+    START_EPOCH = 1711893600
     ROOT_DIR = multiprocessing.Array('c', bytes(str(Path('data') / str(MATCH_KEY)), 'utf-8'))
     RESPONSE_SAVE_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'response'), 'utf-8'))
     RECORDINGS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'recordings'), 'utf-8'))
-    HIGHLIGHTS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'highlights'), 'utf-8'))
+    HIGHLIGHTS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'highlights-codec'), 'utf-8'))
     BRAND_IDS = multiprocessing.Array('i', [1,])
     # print(RECORDINGS_DIR.value)
     # Create a Queue
@@ -205,22 +205,22 @@ if __name__ == "__main__":
     run_flag = multiprocessing.Value('i', True)
     pause_flag = multiprocessing.Value('i', False)
     DURATION = 120
-    SESSION = 'first_half'
+    # SESSION = 'first_half'
     CATEGORY_ID = 32
     SHARE_TEXT = "Follow IPL matches on Bobble AI Keyboard to get latest highlights, videos and memes: <Invite Link>"
-    URL = 'https://www.jiocinema.com/sports/cricket/sunrisers-hyderabad-vs-mumbai-indians/3931046'
+    URL = 'https://www.jiocinema.com/sports/cricket/delhi-capitals-vs-chennai-super-kings/3931699'
     SCENE_NAME = 'highlight'
     SOURCE_NAME = 'jiocinema'
 
     
     # Create processes
-    # p1 = multiprocessing.Process(target=worker1, args=(DURATION, processing_queue, run_flag, pause_flag, RECORDINGS_DIR, START_EPOCH, URL, SCENE_NAME, SOURCE_NAME))
+    p1 = multiprocessing.Process(target=worker1, args=(DURATION, processing_queue, run_flag, pause_flag, RECORDINGS_DIR, START_EPOCH, URL, SCENE_NAME, SOURCE_NAME))
     p2 = multiprocessing.Process(target=worker2, args=(MATCH_KEY, processing_queue, confirmation_queue, HIGHLIGHTS_DIR))
     p3 = multiprocessing.Process(target=worker3, args=(MATCH_KEY, HIGHLIGHTS_DIR, RESPONSE_SAVE_DIR, confirmation_queue, upload_queue))
     p4 = multiprocessing.Process(target=worker4, args=(upload_queue, MATCH_KEY, BRAND_IDS, SHARE_TEXT, CATEGORY_ID, HIGHLIGHTS_DIR))
 
     # Start processes
-    # p1.start()
+    p1.start()
     p2.start()
     p3.start()
     p4.start()
@@ -229,7 +229,7 @@ if __name__ == "__main__":
     #     p2.kill()
     
     # Join processes
-    # p1.join()
+    p1.join()
     p2.join()
     p3.join()
     p4.join()

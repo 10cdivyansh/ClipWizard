@@ -8,6 +8,7 @@ import noisereduce as nr
 from PIL import Image
 import pandas as pd
 import numpy as np
+import subprocess
 import logging
 import librosa
 import time
@@ -27,6 +28,14 @@ class Video2Highlight:
         self.height = 1624
         self.audio_dir = self.root_dir / 'audio'
         self.audio_dir.mkdir(exist_ok=True, parents=True)
+        self.ffmpeg_command = [
+            'ffmpeg',
+            '-i',
+            'input_file',
+            '-c:v',
+            'mpeg4',
+            'output_file'
+        ]
 
     def get_audio_from_video(self, clip: VideoFileClip, audio_filepath: str):
         # clip = VideoFileClip(video_path)
@@ -207,7 +216,7 @@ class Video2Highlight:
                 split = (final_start_time + final_end_time) // 2
                 final_time_stamps.append((final_start_time, split, curr_energy))
                 final_time_stamps.append((split + 1, final_end_time, curr_energy))
-            else:
+            elif event_duration > 10:
                 final_time_stamps.append((final_start_time, final_end_time, curr_energy))
             latest_timestamp = final_end_time
             scene_idx = 0
@@ -343,7 +352,7 @@ class Video2Highlight:
         unix_final_timestamps = Video2Highlight.timestamps_to_unix(final_timestamps, recording_start_unix)
         print(final_timestamps, unix_final_timestamps)
         paths = []
-        offset = 2
+        # offset = 2
         for (start, end, rmse), (unix_start, unix_end, _) in zip(final_timestamps, unix_final_timestamps):
             # print(start, end)
             # continue
@@ -351,7 +360,7 @@ class Video2Highlight:
             highlight_clip = Video2Highlight.center_crop(
                 highlight_clip, self.width, self.height
             )
-            filename=f"{recording_start_unix+start-offset}-{recording_start_unix+end+offset}.mp4"
+            filename=f"{recording_start_unix+start}-{recording_start_unix+end}.mp4"
             filepath = video_dir / filename
             if os.path.exists(filepath):
                 os.remove(filepath)
@@ -365,7 +374,15 @@ class Video2Highlight:
             static_filepath = static_dir / static_filename
             if os.path.exists(static_filepath):
                 os.remove(static_filepath)
-            highlight_clip.write_videofile(str(filepath), ffmpeg_params=['-c:v', 'mpeg4'])
+            highlight_clip.write_videofile(str(filepath))
+            # encoding issue resolution using ffmpeg
+            temp_filename = filepath.name.replace('.mp4', '-temp.mp4')
+            temp_path = filepath.with_name(temp_filename)
+            self.ffmpeg_command[2] = str(filepath)
+            self.ffmpeg_command[-1] = str(temp_path)
+            subprocess.run(self.ffmpeg_command)
+            filepath.unlink()
+            filepath = temp_path.rename(str(filepath))
             gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=(720, 405), remove=False)
             webp_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=webp_filepath, remove=True)
             # highlight_clip.subclip(0, 4).write_videofile(str(webp_filepath), codec='libwebp')
