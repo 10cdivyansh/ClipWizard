@@ -2,6 +2,7 @@ from moviepy.editor import VideoFileClip, concatenate_videoclips
 from PIL import Image, ImageSequence
 from datetime import datetime
 from pathlib import Path
+import subprocess
 import pytz
 
 
@@ -78,7 +79,7 @@ def get_confirmed_highlights(dir_path:Path, timeline:dict, sport:str):
             return path, static_path
     # return confirmed
         
-def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str):
+def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str, offset=5):
     assert sport in PRIORITY_EVENTS.keys(), f'Invalid sport provided: {sport}.'
     # confirmed = []
     if sport == 'football':
@@ -100,9 +101,9 @@ def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str):
         event_unix = int(timeline[key_to_use])
     name = clip_path.stem
     start_unix, end_unix = name.split('-')
-    start_unix = int(start_unix)
-    end_unix = int(end_unix)
-    if start_unix <= event_unix <= end_unix:
+    start_unix = int(start_unix) - offset
+    end_unix = int(end_unix) + offset
+    if start_unix <= event_unix < end_unix:
         return True
     return False
 
@@ -121,13 +122,30 @@ def create_preview_with_branding(preview_path:Path, brand_id, save_path, quality
     frames[0].save(save_path, save_all=True, append_images=frames[1:], loop=0, quality=quality)
 
 def create_clip_with_branding(clip_path:Path, brand_id, save_path):
+    ffmpeg_command = [
+        'ffmpeg',
+        '-i',
+        'input_file',
+        '-c:v',
+        'mpeg4',
+        'output_file'
+    ]
     brand_folder = Path('assets') / 'campaigns' / f'id_{brand_id}'
     assert brand_folder.exists(), 'Invalid brand id provided: '+brand_id
     brand_path = brand_folder / 'branding.mp4'
     clip = VideoFileClip(str(clip_path))
     brand = VideoFileClip(str(brand_path), target_resolution=(1624, 1082))
     combined = concatenate_videoclips([clip, brand])
-    combined.write_videofile(str(save_path), ffmpeg_params=['-c:v', 'mpeg4'])
+    combined.write_videofile(str(save_path))
+    # encoding issue resolution using ffmpeg
+    temp_filename = save_path.name.replace('.mp4', '-temp.mp4')
+    temp_path = save_path.with_name(temp_filename)
+    ffmpeg_command[2] = str(save_path)
+    ffmpeg_command[-1] = str(temp_path)
+    subprocess.run(ffmpeg_command)
+    save_path.unlink()
+    save_path = temp_path.rename(str(save_path))
+
 
 
 
