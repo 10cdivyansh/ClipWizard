@@ -69,7 +69,7 @@ class Streamer:
         elif 'jiocinema' in self.url:
             transform.scene_item_transform['cropLeft'] = 185
             transform.scene_item_transform['cropRight'] = 180
-            transform.scene_item_transform['cropTop'] = 0
+            transform.scene_item_transform['cropTop'] = 5
             transform.scene_item_transform['cropBottom'] = 70
             transform.scene_item_transform['boundsWidth'] = 1280
             transform.scene_item_transform['boundsHeight'] = 720
