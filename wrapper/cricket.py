@@ -20,7 +20,7 @@ class CricketApi(BaseGameApi):
     def __init__(self, response_save_dir=Path('response', 'cricket')) -> None:
         super().__init__()
         self.api_path = 'https://api.sports.roanuz.com/v5/'
-        token_path = response_save_dir / 'token.txt'
+        token_path = Path('.\\token.txt')
         if not token_path.exists():
             with token_path.open('w'):
                 pass
@@ -28,8 +28,8 @@ class CricketApi(BaseGameApi):
         # self.storage_handler = pycricket.RcaStorageHandler()
         self.PROJECT_KEY = os.environ['CRICKET_PROJECT_KEY']
         self.API_KEY = os.environ['CRICKET_API_KEY']
-        self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048159217662463106')
-        self.storage_handler.set_value('expires', 1712044119.773453)
+        # self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048159217662463106')
+        # self.storage_handler.set_value('expires', 1712044119.773453)
         self.authenticate()
         self.response_save_dir = response_save_dir
         self.response_save_dir.mkdir(exist_ok=True, parents=True)
@@ -160,12 +160,12 @@ class CricketApi(BaseGameApi):
         # timeline_minutes_returned = []
         # timelines = []
         while True:
-            # response = self.get_match(match_key=match_key)
-            # logger.info('Hit API at: ' + str(time.time()))
-            save_path = self.response_save_dir / f'match-{match_key}.json'
-            with save_path.open(encoding='utf-8') as f:
-                response = json.load(f)
+            response = self.get_match(match_key=match_key)
             logger.info('Hit API at: ' + str(time.time()))
+            save_path = self.response_save_dir / f'match-{match_key}.json'
+            # with save_path.open(encoding='utf-8') as f:
+            #     response = json.load(f)
+            # logger.info('Hit API at: ' + str(time.time()))
             status_code = response['http_status_code']
             if status_code == self.SUCCESS_CODE:
                 if save and response != prev_response:

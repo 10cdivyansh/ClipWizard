@@ -103,7 +103,7 @@ def worker3(
     confirmed_timelines = []
     while True:
         clip_path, preview_path = confirmation_queue.get()
-        # time.sleep(10)
+        time.sleep(10)
         timelines, status_code = api_obj.get_live_match_feed(match_key, save=True)
         is_highlight = False
         clip_path = Path(clip_path)
@@ -112,8 +112,9 @@ def worker3(
         for _, timeline in timelines:
             if timeline['key'] in confirmed_timelines:
                 # if a highlight for this timeline is already uploaded, go to next clip
-                break
-            is_highlight = is_confirmed_highlight(clip_path, timeline, 'cricket')
+                logger.info('Highlight already present for key: '+timeline['key'])
+                continue
+            is_highlight = is_confirmed_highlight(clip_path, timeline, 'cricket', offset=3)
             # print('\t', timeline)
             if is_highlight:
                 logger.info(timeline)
@@ -122,6 +123,7 @@ def worker3(
                 break
         if not is_highlight:
             # not a highlight, carry on
+            logger.info('Not a highlight: '+str(clip_path.name))
             continue
         # is highlight, add to upload_queue
         upload_queue.put((str(clip_path), str(preview_path)))
@@ -190,12 +192,12 @@ def worker4(
 if __name__ == "__main__":
     # Create instances of your classes
     # manager = multiprocessing.Manager()
-    MATCH_KEY = 'a-rz--cricket--Vf1761250033078104108' # dummy
-    START_EPOCH = 1711893600
+    MATCH_KEY = 'a-rz--cricket--CX1761250034177011757' # dummy
+    START_EPOCH = 1711980000
     ROOT_DIR = multiprocessing.Array('c', bytes(str(Path('data') / str(MATCH_KEY)), 'utf-8'))
     RESPONSE_SAVE_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'response'), 'utf-8'))
     RECORDINGS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'recordings'), 'utf-8'))
-    HIGHLIGHTS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'highlights-codec'), 'utf-8'))
+    HIGHLIGHTS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'highlights'), 'utf-8'))
     BRAND_IDS = multiprocessing.Array('i', [1,])
     # print(RECORDINGS_DIR.value)
     # Create a Queue
@@ -208,7 +210,7 @@ if __name__ == "__main__":
     # SESSION = 'first_half'
     CATEGORY_ID = 32
     SHARE_TEXT = "Follow IPL matches on Bobble AI Keyboard to get latest highlights, videos and memes: <Invite Link>"
-    URL = 'https://www.jiocinema.com/sports/cricket/delhi-capitals-vs-chennai-super-kings/3931699'
+    URL = 'https://www.jiocinema.com/sports/cricket/mumbai-indians-vs-rajasthan-royals/3931731'
     SCENE_NAME = 'highlight'
     SOURCE_NAME = 'jiocinema'
 
