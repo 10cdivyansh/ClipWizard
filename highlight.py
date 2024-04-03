@@ -26,15 +26,25 @@ class Video2Highlight:
         self.root_dir = Path(root_dir) if not isinstance(root_dir, Path) else root_dir
         self.width = 1082
         self.height = 1624
+        self.recording_width = 1280
+        self.recording_height = 720
         self.audio_dir = self.root_dir / 'audio'
         self.audio_dir.mkdir(exist_ok=True, parents=True)
         self.ffmpeg_command = [
             'ffmpeg',
+            '-ss',
+            '{start_time}',
+            '-to',
+            '{end_time}',
             '-i',
-            'input_file',
+            '{input_file}',
             '-c:v',
             'mpeg4',
-            'output_file'
+            '-vf',
+            '{filter_string}',
+            '-c:a',
+            'aac',
+            '{output_file}'
         ]
 
     def get_audio_from_video(self, clip: VideoFileClip, audio_filepath: str):
@@ -160,6 +170,44 @@ class Video2Highlight:
         cropped_clip = crop(clip, x1=x1, y1=y1, x2=x2, y2=y2)
         cropped_clip = cropped_clip.resize((width, height))
         return cropped_clip
+    
+    @staticmethod
+    def convert_second_to_timestamp(seconds):
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+        seconds = seconds % 60
+        # Return as a formatted string
+        return f"{int(hours):02d}:{int(minutes):02d}:{int(seconds):02d}"
+
+    def process_video_ffmpeg(
+            self,
+            input_filepath:Path,
+            output_filepath:Path,
+            start_sec,
+            end_sec,
+            center_crop=False
+        ):
+        filter_string = ''
+        # crop
+        if center_crop:
+            crop_width = int(self.recording_height * (9/16))
+            x = (self.recording_width - crop_width) // 2
+            y = 0
+            filter_string += f'crop={crop_width}:{self.recording_height}:{x}:{y},'
+        # resize
+        filter_string += f'scale={self.width}:{self.height}'
+        # final command
+        command_str = ' '.join(self.ffmpeg_command)
+        command_str = command_str.format(
+            start_time=Video2Highlight.convert_second_to_timestamp(start_sec),
+            end_time=Video2Highlight.convert_second_to_timestamp(end_sec),
+            input_file=str(input_filepath),
+            filter_string=filter_string,
+            output_file=str(output_filepath)
+        )
+        command = command_str.split()
+        print(command)
+        subprocess.run(command)
     
     def annotate_on_video(self, clip:VideoFileClip, timestamps):
         (w, h) = clip.size
@@ -337,6 +385,7 @@ class Video2Highlight:
         audio_filepath = self.audio_dir / video_path.with_suffix('.wav').name
         audio, sr = self.get_audio_from_video(clip, str(audio_filepath))
         # clip, audio = self.remove_silent_parts(audio, sr, clip)
+        clip.close()
         filtered_audio = self.filter_audio(audio, sr)
         # filtered_audio = self.get_background_noise(filtered_audio, sr)
         scene_timestamps = [
@@ -356,10 +405,10 @@ class Video2Highlight:
         for (start, end, rmse), (unix_start, unix_end, _) in zip(final_timestamps, unix_final_timestamps):
             # print(start, end)
             # continue
-            highlight_clip: VideoFileClip = clip.subclip(start, end)
-            highlight_clip = Video2Highlight.center_crop(
-                highlight_clip, self.width, self.height
-            )
+            # highlight_clip: VideoFileClip = clip.subclip(start, end)
+            # highlight_clip = Video2Highlight.center_crop(
+            #     highlight_clip, self.width, self.height
+            # )
             filename=f"{recording_start_unix+start}-{recording_start_unix+end}.mp4"
             filepath = video_dir / filename
             if os.path.exists(filepath):
@@ -374,19 +423,27 @@ class Video2Highlight:
             static_filepath = static_dir / static_filename
             if os.path.exists(static_filepath):
                 os.remove(static_filepath)
-            highlight_clip.write_videofile(str(filepath))
-            # encoding issue resolution using ffmpeg
-            temp_filename = filepath.name.replace('.mp4', '-temp.mp4')
-            temp_path = filepath.with_name(temp_filename)
-            self.ffmpeg_command[2] = str(filepath)
-            self.ffmpeg_command[-1] = str(temp_path)
-            subprocess.run(self.ffmpeg_command)
-            filepath.unlink()
-            filepath = temp_path.rename(str(filepath))
+            # highlight_clip.write_videofile(str(filepath))
+            self.process_video_ffmpeg(
+                input_filepath=video_path,
+                output_filepath=filepath,
+                start_sec=start,
+                end_sec=end,
+                center_crop=True
+            )
+            # # encoding issue resolution using ffmpeg
+            # temp_filename = filepath.name.replace('.mp4', '-temp.mp4')
+            # temp_path = filepath.with_name(temp_filename)
+            # self.ffmpeg_command[2] = str(filepath)
+            # self.ffmpeg_command[-1] = str(temp_path)
+            # subprocess.run(self.ffmpeg_command)
+            # filepath.unlink()
+            # filepath = temp_path.rename(str(filepath))
             gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=(720, 405), remove=False)
             webp_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=webp_filepath, remove=True)
             # highlight_clip.subclip(0, 4).write_videofile(str(webp_filepath), codec='libwebp')
-            static_img = cv2.cvtColor(cv2.resize(highlight_clip.get_frame(0.5), (405, 720)), cv2.COLOR_BGR2RGB)
+            frame = VideoFileClip(str(filepath)).get_frame(0.5)
+            static_img = cv2.cvtColor(cv2.resize(frame, (405, 720)), cv2.COLOR_BGR2RGB)
             cv2.imwrite(str(static_filepath), static_img)
             paths.append((filepath, webp_filepath))
             if write_metadata:
@@ -397,7 +454,6 @@ class Video2Highlight:
                 data['start_time'].append(unix_start)
                 data['end_time'].append(unix_end)
                 # print(data)
-        clip.close()
         if write_metadata:
             metadata_df = pd.DataFrame(data)
             metadata_df.to_csv(metadata_path, index=False)
@@ -440,13 +496,12 @@ def process_files(obj:Video2Highlight, dirpath:Path, waitfor):
 if __name__ == '__main__':
     # processed_files = []
     # input_dir = 'path/to/dir'
-    # path = Path('screen-recordings\\2024-02-22 15-51-19.mp4')
+    path = Path('data\\a-rz--cricket--CX1761250034177011757\\recordings\\1711982360.mp4')
 
     highlight_obj = Video2Highlight()
-    # highlight_obj.create_highlights_from_video(path, write_metadata=True)
-
-    folder_to_monitor = Path('screen-recordings') # path to dir where recordings are being saved
-    queue = list()
-    processed_files = list()
-    # match_start = 
-    process_files(highlight_obj, folder_to_monitor, waitfor=20) # waitfor 20 seconds before checking for file update
+    paths = highlight_obj.create_highlights_from_video(
+        video_path=path,
+        match_key='a-rz--cricket--CX1761250034177011757-test',
+        write_metadata=True
+    )
+    print(paths)
