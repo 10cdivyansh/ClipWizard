@@ -21,9 +21,9 @@ class CricketApi(BaseGameApi):
         super().__init__()
         self.api_path = 'https://api.sports.roanuz.com/v5/'
         token_path = Path('.\\token.txt')
-        if not token_path.exists():
-            with token_path.open('w'):
-                pass
+        # if not token_path.exists():
+        with token_path.open('w'):
+            pass
         self.storage_handler = pycricket.RcaFileStorageHandler(path='.\\', name='token.txt')
         # self.storage_handler = pycricket.RcaStorageHandler()
         self.PROJECT_KEY = os.environ['CRICKET_PROJECT_KEY']
@@ -186,9 +186,9 @@ if __name__ == '__main__':
     # response = api.get_tournament_fixtures(tournament_key)
     # matches_response = api.get_tournament_data(tournament_key)
     # print(matches_response)
-    match_key = 'a-rz--cricket--CX1761250034177011757'
+    match_key = 'a-rz--cricket--dN1761250036399992878'
     response = api.get_match(match_key)
-    with open('response\cricket\match-a-rz--cricket--CX1761250034177011757.json', 'w') as f:
+    with open('response\cricket\match-a-rz--cricket--dN1761250036399992878.json', 'w') as f:
         json.dump(response, f, indent=2)
     # timelines = api.get_live_match_feed(match_key, save=True)
     # for timeline in timelines:
