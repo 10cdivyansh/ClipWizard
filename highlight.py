@@ -28,10 +28,14 @@ class Video2Highlight:
         self.height = 1624
         self.recording_width = 1280
         self.recording_height = 720
+        self.fps = 24
         self.audio_dir = self.root_dir / 'audio'
         self.audio_dir.mkdir(exist_ok=True, parents=True)
         self.ffmpeg_command = [
             'ffmpeg',
+            '-hide_banner',
+            '-loglevel',
+            'error',
             '-ss',
             '{start_time}',
             '-to',
@@ -50,7 +54,7 @@ class Video2Highlight:
     def get_audio_from_video(self, clip: VideoFileClip, audio_filepath: str):
         # clip = VideoFileClip(video_path)
         if not os.path.exists(audio_filepath):
-            clip.audio.write_audiofile(audio_filepath)
+            clip.audio.write_audiofile(audio_filepath, logger=None)
         # clip.close()
         y, sr = librosa.load(audio_filepath)
         return y, sr
@@ -80,35 +84,6 @@ class Video2Highlight:
         final_video = CompositeVideoClip(final_clips)
         final_audio = np.concatenate(final_segments)
         return final_video, final_audio
-
-    # def remove_silent_parts(self, video:VideoFileClip, threshold=0.01):
-    #     # Get the audio of the video as an array
-    #     # audio_array = video.audio.to_soundarray()
-
-    #     # Extract the audio as a list of samples
-    #     audio_samples = list(video.audio.iter_frames())
-
-    #     # Convert the list of samples to a NumPy array
-    #     audio_array = np.array(audio_samples)
-
-    #     # Calculate the volume of the audio
-    #     volume = np.sqrt(np.mean(audio_array**2, axis=-1))
-    #     # Find the parts of the video where the volume is above the threshold
-    #     final_video = None
-    #     start = 0.0
-    #     for i in tqdm.trange(1, len(volume)):
-    #         if volume[i] > threshold and volume[i-1] <= threshold:
-    #             start = i / video.audio.fps
-    #         elif volume[i] <= threshold and volume[i-1] > threshold:
-    #             end = i / video.audio.fps
-    #             # clips.append(video.subclip(start, end))
-    #             if final_video:
-    #                 final_video = CompositeVideoClip([final_video, video.subclip(start, end)])
-    #             else:
-    #                 final_video = video.subclip(start, end)
-    #     # Concatenate the clips with sound
-    #     # final_video = CompositeVideoClip(clips)
-    #     return final_video
     
     def butter_bandpass(self, lowcut, highcut, fs, order=5):
         nyq = 0.5 * fs
@@ -195,7 +170,9 @@ class Video2Highlight:
             y = 0
             filter_string += f'crop={crop_width}:{self.recording_height}:{x}:{y},'
         # resize
-        filter_string += f'scale={self.width}:{self.height}'
+        filter_string += f'scale={self.width}:{self.height},'
+        # uniform fps
+        filter_string += f'fps={self.fps}'
         # final command
         command_str = ' '.join(self.ffmpeg_command)
         command_str = command_str.format(
@@ -206,28 +183,8 @@ class Video2Highlight:
             output_file=str(output_filepath)
         )
         command = command_str.split()
-        print(command)
+        # print(command)
         subprocess.run(command)
-    
-    def annotate_on_video(self, clip:VideoFileClip, timestamps):
-        (w, h) = clip.size
-        crop_width = int(h * (9/16))
-        left = (w - crop_width) // 2
-        right = left + crop_width
-        top, bottom = 0, h
-        rectangles = []
-        for start_time, end_time in timestamps:
-            rectangle = ColorClip((right-left, bottom-top), col=np.array([255, 255, 255], dtype='uint8'))
-            # rectangle = ColorClip((right-left, bottom-top), col=0.2, ismask=True)
-            # Set the rectangle's start time, duration, and position
-            duration = end_time - start_time
-            rectangle = rectangle.set_start(start_time).set_duration(duration).set_position('center')
-            rectangles.append(rectangle)
-        # Overlay the rectangle on the video
-        final_video = CompositeVideoClip([clip]+rectangles)
-        # clip.f
-        # final_video.write_videofile('screen-recordings\\video-annotated.mp4')
-        return final_video
 
     def get_final_highlight_timestamps(self, audio_event_timestamps, scene_timestamps, energy, min_duration=20):
         # logic to get final time stamps for highlight detection
@@ -349,7 +306,6 @@ class Video2Highlight:
         data = {
             'clip_path': [],
             'webp_path': [],
-            'static_path': [],
             'rmse': [],
             'start_time': [],
             'end_time': []
@@ -375,8 +331,6 @@ class Video2Highlight:
         video_dir.mkdir(exist_ok=True, parents=True)
         preview_dir:Path = self.root_dir / match_key / 'preview'
         preview_dir.mkdir(exist_ok=True, parents=True)
-        static_dir:Path = self.root_dir / match_key / 'static'
-        static_dir.mkdir(exist_ok=True, parents=True)
         if write_metadata:
             metadata_path = video_dir / 'metadata.csv'
             data = Video2Highlight.get_metadata_from_csv(metadata_path)
@@ -387,28 +341,27 @@ class Video2Highlight:
         # clip, audio = self.remove_silent_parts(audio, sr, clip)
         clip.close()
         filtered_audio = self.filter_audio(audio, sr)
+        logger.info(f'Saved audio {audio_filepath.name}')
         # filtered_audio = self.get_background_noise(filtered_audio, sr)
         scene_timestamps = [
             (math.floor(start), math.floor(end)) 
             for start,end in self.get_scene_timestamps(str(video_path)) 
             if math.floor(start)!=math.floor(end)
         ]
-        print(scene_timestamps)
+        # print(scene_timestamps)
+        logger.info(f'Detected {len(scene_timestamps)} scenes')
         timestamps, energy = self.detect_audio_event(filtered_audio, sr, lower_threshold_multiplier=100)
         event_timestamps = sorted(list(set(map(math.floor, timestamps))))
-        print(event_timestamps)
+        logger.info(f'Detected {len(event_timestamps)} audio events')
         final_timestamps = self.get_final_highlight_timestamps(event_timestamps, scene_timestamps, energy, min_duration=15)
         unix_final_timestamps = Video2Highlight.timestamps_to_unix(final_timestamps, recording_start_unix)
-        print(final_timestamps, unix_final_timestamps)
+        # print(final_timestamps, unix_final_timestamps)
+        logger.info(f'Number of highlights found: {len(unix_final_timestamps)}')
         paths = []
         # offset = 2
         for (start, end, rmse), (unix_start, unix_end, _) in zip(final_timestamps, unix_final_timestamps):
             # print(start, end)
             # continue
-            # highlight_clip: VideoFileClip = clip.subclip(start, end)
-            # highlight_clip = Video2Highlight.center_crop(
-            #     highlight_clip, self.width, self.height
-            # )
             filename=f"{recording_start_unix+start}-{recording_start_unix+end}.mp4"
             filepath = video_dir / filename
             if os.path.exists(filepath):
@@ -419,10 +372,6 @@ class Video2Highlight:
             gif_filepath = preview_dir / gif_filename
             if os.path.exists(webp_filepath):
                 os.remove(webp_filepath)
-            static_filename = filename.replace('.mp4', '.png')
-            static_filepath = static_dir / static_filename
-            if os.path.exists(static_filepath):
-                os.remove(static_filepath)
             # highlight_clip.write_videofile(str(filepath))
             self.process_video_ffmpeg(
                 input_filepath=video_path,
@@ -431,25 +380,14 @@ class Video2Highlight:
                 end_sec=end,
                 center_crop=True
             )
-            # # encoding issue resolution using ffmpeg
-            # temp_filename = filepath.name.replace('.mp4', '-temp.mp4')
-            # temp_path = filepath.with_name(temp_filename)
-            # self.ffmpeg_command[2] = str(filepath)
-            # self.ffmpeg_command[-1] = str(temp_path)
-            # subprocess.run(self.ffmpeg_command)
-            # filepath.unlink()
-            # filepath = temp_path.rename(str(filepath))
+            logger.info(f'Generated highlight {filepath.name}')
             gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=(720, 405), remove=False)
             webp_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=webp_filepath, remove=True)
             # highlight_clip.subclip(0, 4).write_videofile(str(webp_filepath), codec='libwebp')
-            frame = VideoFileClip(str(filepath)).get_frame(0.5)
-            static_img = cv2.cvtColor(cv2.resize(frame, (405, 720)), cv2.COLOR_BGR2RGB)
-            cv2.imwrite(str(static_filepath), static_img)
             paths.append((filepath, webp_filepath))
             if write_metadata:
                 data['clip_path'].append(str(filepath))
                 data['webp_path'].append(str(webp_filepath))
-                data['static_path'].append(str(static_filepath))
                 data['rmse'].append(rmse)
                 data['start_time'].append(unix_start)
                 data['end_time'].append(unix_end)
@@ -458,39 +396,6 @@ class Video2Highlight:
             metadata_df = pd.DataFrame(data)
             metadata_df.to_csv(metadata_path, index=False)
         return paths
-
-def get_latest_file(dirpath:Path):
-    global queue
-    global processed_files
-    files = dirpath.rglob('*.mp4')
-    sorted_by_oldest_file_created = sorted(files, key=lambda x: x.stat().st_ctime)
-    for oldest_file_created in sorted_by_oldest_file_created:
-        if oldest_file_created not in set(processed_files):
-            queue.append(oldest_file_created)
-            processed_files.append(oldest_file_created)
-            return
-
-def process_files(obj:Video2Highlight, dirpath:Path, waitfor):
-    global queue
-    while True:
-        get_latest_file(dirpath)
-        while len(queue) == 0:
-            # print('waiting...')
-            continue
-        filepath:Path = queue.pop(0)
-        print(filepath)
-        while True:
-            try:
-                size1 = filepath.stat().st_size
-                time.sleep(waitfor)  # wait for specified second
-                size2 = filepath.stat().st_size
-                print(size1, type(size1), size2, type(size2), size2 - size1)
-                if size1 == size2:  # if the file size hasn't changed, break the loop
-                    break
-            except OSError:
-                pass  # if the file is not accessible, skip it
-        obj.create_highlights_from_video(Path(filepath), write_metadata=True)
-
 
 
 if __name__ == '__main__':
