@@ -1,5 +1,6 @@
 from datetime import datetime
 import obsws_python as obs
+from pathlib import Path
 import logging
 import time
 import glob
@@ -33,10 +34,30 @@ class Streamer:
         resp = self.client.get_version()
         version = float(resp.obs_web_socket_version[:-2])
         assert version >= 5.3, f'Current version: {version}'
+        self.set_video_settings()
+        logger.info('Video settings set')
         self.set_scene()
         logger.info('Scene set')
         self.client.set_record_directory(os.path.abspath(self.recordings_dir))
         logger.info('Recording dir set')
+
+    def set_video_settings(self):
+        settings = {
+            'base_height': 720, 
+            'base_width': 1280, 
+            'denominator': 1001, 
+            'numerator': 24000, 
+            'output_height': 720, 
+            'output_width': 1280
+        }
+        self.client.set_video_settings(
+            settings['numerator'],
+            settings['denominator'],
+            settings['base_width'],
+            settings['base_height'],
+            settings['output_width'],
+            settings['output_height']
+        )
 
     def set_scene(self):
         input_settings = {
