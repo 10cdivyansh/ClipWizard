@@ -121,36 +121,43 @@ def create_preview_with_branding(preview_path:Path, brand_id, save_path, quality
     # Save the frames as a new gif file
     frames[0].save(save_path, save_all=True, append_images=frames[1:], loop=0, quality=quality)
 
-def create_clip_with_branding(clip_path:Path, brand_id, save_path):
+def create_clip_with_branding(clip_path:Path, brand_id, save_path:Path):
     ffmpeg_command = [
         'ffmpeg',
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
         '-i',
-        'input_file',
-        '-c:v',
-        'mpeg4',
-        'output_file'
+        '{input_text_file}',
+        '-c',
+        'copy',
+        '{output_file}'
     ]
     brand_folder = Path('assets') / 'campaigns' / f'id_{brand_id}'
     assert brand_folder.exists(), 'Invalid brand id provided: '+brand_id
     brand_path = brand_folder / 'branding.mp4'
-    clip = VideoFileClip(str(clip_path))
-    brand = VideoFileClip(str(brand_path), target_resolution=(1624, 1082))
-    combined = concatenate_videoclips([clip, brand])
-    combined.write_videofile(str(save_path))
-    # encoding issue resolution using ffmpeg
-    temp_filename = save_path.name.replace('.mp4', '-temp.mp4')
-    temp_path = save_path.with_name(temp_filename)
-    ffmpeg_command[2] = str(save_path)
-    ffmpeg_command[-1] = str(temp_path)
-    subprocess.run(ffmpeg_command)
-    save_path.unlink()
-    save_path = temp_path.rename(str(save_path))
-
+    text_file = Path('tempfile.txt')
+    with text_file.open('w', encoding='utf-8') as f:
+        f.write('')
+        f.writelines([
+            'file '+str(clip_path.as_posix())+'\n',
+            'file '+str(brand_path.as_posix())+'\n'
+        ])
+    command_str = ' '.join(ffmpeg_command).format(
+        input_text_file=str(text_file),
+        output_file=str(save_path)
+    )
+    command = command_str.split()
+    subprocess.run(command)
 
 
 
 if __name__ == '__main__':
-    preview_path = Path('data\\1675452824412098573\highlights\\1675452824412098573\clips\\1710056678-1712043878.mp4')
+    preview_path = Path('data\\260320241\highlights\\260320241\clips\\1712244252-1712244267.mp4')
     brand_id = 1
-    save_path = Path('data\\220900\highlights\\220900\\branding\clips\id_1\\1710056678-1712043878.mp4')
+    save_path = Path('data\\260320241\highlights\\260320241\\branding\id_1\clips\\1712244252-1712244267.mp4')
     create_clip_with_branding(preview_path, brand_id, save_path)
