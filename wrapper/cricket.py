@@ -5,6 +5,7 @@ except:
 from datetime import datetime
 from pathlib import Path
 import pycricket
+import platform
 import requests
 import logging
 import json
@@ -17,15 +18,22 @@ logger = logging.getLogger(__name__)
 
 
 class CricketApi(BaseGameApi):
-    def __init__(self, response_save_dir=Path('response', 'cricket')) -> None:
+    def __init__(self, config, response_save_dir=Path('response', 'cricket')) -> None:
         super().__init__()
         self.api_path = 'https://api.sports.roanuz.com/v5/'
-        token_path = Path('.\\token.txt')
-        # if not token_path.exists():
+        self.config = config
+        token_path = Path(os.path.join(self.config['api']['tokenDir'], self.config['api']['tokenFile']))
         with token_path.open('w'):
             pass
-        self.storage_handler = pycricket.RcaFileStorageHandler(path='.\\', name='token.txt')
-        # self.storage_handler = pycricket.RcaStorageHandler()
+        system = platform.system()
+        if system == 'Linux':
+            path_separator = '/'
+        elif system == 'Windows':
+            path_separator = '\\'
+        self.storage_handler = pycricket.RcaFileStorageHandler(
+            path=self.config['api']['tokenDir']+path_separator, 
+            name=self.config['api']['tokenFile']
+        )
         self.PROJECT_KEY = os.environ['CRICKET_PROJECT_KEY']
         self.API_KEY = os.environ['CRICKET_API_KEY']
         # self.storage_handler.set_value('rs_token', 'v5sRS_P_1371795950384844803s13048159217662463106')
@@ -64,7 +72,7 @@ class CricketApi(BaseGameApi):
             params["api_key"] = self.API_KEY
             auth_url = self.api_path + f"core/{self.PROJECT_KEY}/auth/"
             response = self.get_response(auth_url, params, method="post")
-            print(response)
+            # print(response)
             if not response['error']:
                 self.storage_handler.set_value("rs_token", response['data']['token'])
                 self.storage_handler.set_value("expires", response['data']['expires'])
@@ -153,7 +161,7 @@ class CricketApi(BaseGameApi):
             else:
                 return response, status_code
             
-    def get_live_match_feed(self, match_key, save=False, max_retries=5):
+    def get_live_match_feed(self, match_key, save=False):
         prev_response = {}
         # processed_flag = False
         # num_retries = 0
@@ -179,7 +187,11 @@ class CricketApi(BaseGameApi):
 
 
 if __name__ == '__main__':
-    api = CricketApi()
+    import yaml
+    with open('config-test.yaml') as f:
+        config = yaml.safe_load(f)
+    print(config)
+    api = CricketApi(config=config)
     token = api.get_active_token()
     print('********', token)
     # tournament_key = 'a-rz--cricket--bcci--iplt20--2024-XC10'
