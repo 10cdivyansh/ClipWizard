@@ -5,7 +5,7 @@ stream:
     host: localhost # "host.docker.internal" in docker environment, "localhost" otherwise
     port: 4455
     password: 3ITud3yzXGTATaxI
-    retries: 5
+    timeout: 5
   recording:
     sourceUrl: 'https://www.jiocinema.com'
     sceneName: highlight
@@ -41,6 +41,15 @@ stream:
       boundsType: OBS_BOUNDS_SCALE_TO_WIDTH
 highlight:
   thresholdMultiplier: 100
+  clipWidth: 1082
+  clipHeight: 1624
+  previewWidth: 405
+  previewHeight: 720
+  videoCodec: mpeg4
+  audioCodec: aac
+api:
+  tokenFile: token.txt
+  tokenDir: '.'
 upload:
   categoryId: 32
   campaignIds:
