@@ -1,8 +1,7 @@
-from moviepy.editor import VideoFileClip, ColorClip, CompositeVideoClip
 from scenedetect import detect, ContentDetector
+from moviepy.editor import VideoFileClip
 from scipy.signal import butter, lfilter
 from datetime import datetime, timedelta
-from moviepy.video.fx.all import crop
 from pathlib import Path
 import noisereduce as nr
 from PIL import Image
@@ -11,9 +10,7 @@ import numpy as np
 import subprocess
 import logging
 import librosa
-import time
 import math
-import cv2
 import sys
 import os
 
@@ -22,13 +19,16 @@ logger = logging.getLogger(__name__)
 
 
 class Video2Highlight:
-    def __init__(self, root_dir='./data'):
-        self.root_dir = Path(root_dir) if not isinstance(root_dir, Path) else root_dir
-        self.width = 1082
-        self.height = 1624
-        self.recording_width = 1280
-        self.recording_height = 720
-        self.fps = 24
+    def __init__(self, config):
+        self.config = config
+        self.root_dir = Path(self.config['rootDir'])
+        self.clip_width = self.config['highlight']['clipWidth']
+        self.clip_height = self.config['highlight']['clipHeight']
+        self.preview_width = self.config['highlight']['previewWidth']
+        self.preview_height = self.config['highlight']['previewHeight']
+        self.recording_width = self.config['stream']['settings']['inputWidth']
+        self.recording_height = self.config['stream']['settings']['inputHeight']
+        self.fps = self.config['stream']['settings']['numerator'] // self.config['stream']['settings']['denominator']
         self.audio_dir = self.root_dir / 'audio'
         self.audio_dir.mkdir(exist_ok=True, parents=True)
         self.ffmpeg_command = [
@@ -43,11 +43,11 @@ class Video2Highlight:
             '-i',
             '{input_file}',
             '-c:v',
-            'mpeg4',
+            f"{self.config['highlight']['videoCodec']}",
             '-vf',
             '{filter_string}',
             '-c:a',
-            'aac',
+            f"{self.config['highlight']['audioCodec']}",
             '{output_file}'
         ]
 
@@ -58,32 +58,6 @@ class Video2Highlight:
         # clip.close()
         y, sr = librosa.load(audio_filepath)
         return y, sr
-    
-    def remove_silent_parts(self, audio, sr, video:VideoFileClip, threshold=0.01):
-        frame_length = sr * 1  # 1 second
-        num_frames = int(np.ceil(len(audio) / frame_length))
-        # Pad the signal with zeros to ensure all frames have equal length
-        y_padded = np.pad(audio, (0, num_frames * frame_length - len(audio)), 'constant')
-        # Split the padded signal into frames
-        frames = np.array([y_padded[i:i + frame_length] for i in range(0, len(y_padded), frame_length)])
-        # Identify silent parts in each segment
-        silent_parts = [(i, i+1) for i, frame in enumerate(frames) if np.mean(np.abs(frame)) < threshold]
-        # Convert segment indices to time
-        silent_times = [(start/sr, end/sr) for start, end in silent_parts]
-        final_clips = []
-        final_segments = []
-        if len(silent_times) == 0:
-            return video, audio
-        prev_start = 0
-        for start, end in silent_times:
-            if start!= 0:
-                trimmed_segment = audio[librosa.time_to_samples((prev_start, start), sr=sr)]
-                final_segments.append(trimmed_segment)
-                final_clips.append(video.subclip(prev_start, start))
-            prev_start = end
-        final_video = CompositeVideoClip(final_clips)
-        final_audio = np.concatenate(final_segments)
-        return final_video, final_audio
     
     def butter_bandpass(self, lowcut, highcut, fs, order=5):
         nyq = 0.5 * fs
@@ -134,17 +108,6 @@ class Video2Highlight:
             if math.floor(scene[0].get_seconds()) != math.floor(scene[1].get_seconds())
         ]
         return timestamps
-
-    @staticmethod
-    def center_crop(clip: VideoFileClip, width, height):
-        (w, h) = clip.size
-        crop_width = int(h * (9/16))
-        x1 = (w - crop_width) // 2
-        x2 = x1 + crop_width
-        y1, y2 = 0, h
-        cropped_clip = crop(clip, x1=x1, y1=y1, x2=x2, y2=y2)
-        cropped_clip = cropped_clip.resize((width, height))
-        return cropped_clip
     
     @staticmethod
     def convert_second_to_timestamp(seconds):
@@ -170,7 +133,7 @@ class Video2Highlight:
             y = 0
             filter_string += f'crop={crop_width}:{self.recording_height}:{x}:{y},'
         # resize
-        filter_string += f'scale={self.width}:{self.height},'
+        filter_string += f'scale={self.clip_width}:{self.clip_height},'
         # uniform fps
         filter_string += f'fps={self.fps}'
         # final command
@@ -186,7 +149,7 @@ class Video2Highlight:
         # print(command)
         subprocess.run(command)
 
-    def get_final_highlight_timestamps(self, audio_event_timestamps, scene_timestamps, energy, min_duration=20):
+    def get_final_highlight_timestamps(self, audio_event_timestamps, scene_timestamps, energy, min_duration=20, max_duration=40):
         # logic to get final time stamps for highlight detection
         final_time_stamps = []
         # flags = [False] * len(scene_timestamps)
@@ -217,7 +180,7 @@ class Video2Highlight:
                 final_end_time = scene_timestamps[scene_idx][1]
                 curr_energy += energy[energy_idx]
                 event_duration = final_end_time - final_start_time
-            if event_duration > 40:
+            if event_duration > max_duration:
                 split = (final_start_time + final_end_time) // 2
                 final_time_stamps.append((final_start_time, split, curr_energy))
                 final_time_stamps.append((split + 1, final_end_time, curr_energy))
@@ -338,7 +301,6 @@ class Video2Highlight:
         clip = VideoFileClip(str(video_path))
         audio_filepath = self.audio_dir / video_path.with_suffix('.wav').name
         audio, sr = self.get_audio_from_video(clip, str(audio_filepath))
-        # clip, audio = self.remove_silent_parts(audio, sr, clip)
         clip.close()
         filtered_audio = self.filter_audio(audio, sr)
         logger.info(f'Saved audio {audio_filepath.name}')
@@ -350,7 +312,10 @@ class Video2Highlight:
         ]
         # print(scene_timestamps)
         logger.info(f'Detected {len(scene_timestamps)} scenes')
-        timestamps, energy = self.detect_audio_event(filtered_audio, sr, lower_threshold_multiplier=100)
+        timestamps, energy = self.detect_audio_event(
+            filtered_audio, sr, 
+            lower_threshold_multiplier=self.config['highlight']['thresholdMultiplier']
+        )
         event_timestamps = sorted(list(set(map(math.floor, timestamps))))
         logger.info(f'Detected {len(event_timestamps)} audio events')
         final_timestamps = self.get_final_highlight_timestamps(event_timestamps, scene_timestamps, energy, min_duration=15)
@@ -381,7 +346,8 @@ class Video2Highlight:
                 center_crop=True
             )
             logger.info(f'Generated highlight {filepath.name}')
-            gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=(720, 405), remove=False)
+            preview_resolution = (self.preview_height, self.preview_width)
+            gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=preview_resolution, remove=False)
             webp_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=webp_filepath, remove=True)
             # highlight_clip.subclip(0, 4).write_videofile(str(webp_filepath), codec='libwebp')
             paths.append((filepath, webp_filepath))
@@ -401,9 +367,13 @@ class Video2Highlight:
 if __name__ == '__main__':
     # processed_files = []
     # input_dir = 'path/to/dir'
-    path = Path('data\\a-rz--cricket--CX1761250034177011757\\recordings\\1711982360.mp4')
+    import yaml
+    with open('config-test.yaml') as f:
+        config = yaml.safe_load(f)
+    print(config)
+    path = Path('data\\a-rz--cricket--CX1761250034177011757\\recordings\\1711980760.mp4')
 
-    highlight_obj = Video2Highlight()
+    highlight_obj = Video2Highlight(config=config)
     paths = highlight_obj.create_highlights_from_video(
         video_path=path,
         match_key='a-rz--cricket--CX1761250034177011757-test',
