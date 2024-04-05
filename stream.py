@@ -13,23 +13,22 @@ logger = logging.getLogger(__name__)
 
 class Streamer:
     def __init__(
-            self,
-            source_url, 
-            scene_name='sample-scene', 
-            source_name='sample-source',
-            recordings_dir='screen-recordings'
+        self,
+        config,
+        recordings_dir='screen-recordings'
     ) -> None:
-        self.host = 'localhost'
-        self.port = 4455
-        self.password = '3ITud3yzXGTATaxI'
-        self.timeout = 3
+        self.config = config
+        self.host = self.config['stream']['connection']['host']
+        self.port = self.config['stream']['connection']['port']
+        self.password = self.config['stream']['connection']['password']
+        self.timeout = self.config['stream']['connection']['timeout']
         self.recordings_dir = recordings_dir
         os.makedirs(self.recordings_dir, exist_ok=True)
-        self.scene_name = scene_name
-        self.source_name = source_name
-        self.url = source_url
+        self.scene_name = self.config['stream']['recording']['sceneName']
+        self.source_name = self.config['stream']['recording']['sourceName']
+        self.url = self.config['stream']['recording']['sourceUrl']
         self.client = (
-            obs.ReqClient(host=self.host, port=self.port, password=self.password, timeout=3)
+            obs.ReqClient(host=self.host, port=self.port, password=self.password, timeout=self.timeout)
         )
         resp = self.client.get_version()
         version = float(resp.obs_web_socket_version[:-2])
@@ -42,63 +41,68 @@ class Streamer:
         logger.info('Recording dir set')
 
     def set_video_settings(self):
-        settings = {
-            'base_height': 720, 
-            'base_width': 1280, 
-            'denominator': 1001, 
-            'numerator': 24000, 
-            'output_height': 720, 
-            'output_width': 1280
-        }
+        # settings = {
+        #     'base_height': 720, 
+        #     'base_width': 1280, 
+        #     'denominator': 1001, 
+        #     'numerator': 24000, 
+        #     'output_height': 720, 
+        #     'output_width': 1280
+        # }
         self.client.set_video_settings(
-            settings['numerator'],
-            settings['denominator'],
-            settings['base_width'],
-            settings['base_height'],
-            settings['output_width'],
-            settings['output_height']
+            self.config['stream']['settings']['numerator'],
+            self.config['stream']['settings']['denominator'],
+            self.config['stream']['settings']['baseWidth'],
+            self.config['stream']['settings']['baseHeight'],
+            self.config['stream']['settings']['outputWidth'],
+            self.config['stream']['settings']['outputHeight']
         )
 
     def set_scene(self):
         input_settings = {
             'url':self.url, 
-            'width':1280, 
-            'height':720,
-            'reroute_audio': True
+            'width':self.config['stream']['settings']['inputWidth'], 
+            'height':self.config['stream']['settings']['inputHeight'],
+            'reroute_audio': self.config['stream']['settings']['rerouteAudio']
         }
         self.client.set_input_mute(name='Mic/Aux', muted=True)
         self.client.set_input_mute(name='Desktop Audio', muted=True)
-        scene_names = [scene_dict['sceneName'] for scene_dict in self.client.get_scene_list().__dict__['scenes']]
+        scene_names = [
+            scene_dict['sceneName'] for scene_dict in self.client.get_scene_list().__dict__['scenes']
+        ]
         if self.scene_name not in scene_names:
             self.client.create_scene(self.scene_name)
-        source_names = [item_dict['sourceName'] for item_dict in self.client.get_scene_item_list(self.scene_name).__dict__['scene_items']]
+        source_names = [
+            item_dict['sourceName'] for item_dict in self.client.get_scene_item_list(self.scene_name).__dict__['scene_items']
+        ]
         if self.source_name not in source_names:
-            self.client.create_input(sceneName=self.scene_name, inputName=self.source_name, inputKind='browser_source', 
-                                     inputSettings=input_settings, sceneItemEnabled=True)
-            # self.client.create_input(sceneName=self.scene_name, inputName=self.source_name, inputKind='browser')
+            self.client.create_input(
+                sceneName=self.scene_name, 
+                inputName=self.source_name, 
+                inputKind='browser_source', 
+                inputSettings=input_settings, 
+                sceneItemEnabled=True
+            )
         self.client.set_input_settings(self.source_name, input_settings, False)
         source_id = self.client.get_scene_item_id(self.scene_name, self.source_name).scene_item_id
         transform = self.client.get_scene_item_transform(self.scene_name, source_id)
         if 'youtu.be' in self.url or 'youtube' in self.url:
-            transform.scene_item_transform['cropLeft'] = 20
-            transform.scene_item_transform['cropRight'] = 465
-            transform.scene_item_transform['cropTop'] = 80
-            transform.scene_item_transform['cropBottom'] = 195
-            transform.scene_item_transform['boundsWidth'] = 1280
-            transform.scene_item_transform['boundsHeight'] = 720
-            transform.scene_item_transform['boundsType'] = 'OBS_BOUNDS_SCALE_TO_WIDTH'
+            transform.scene_item_transform['cropLeft'] = self.config['stream']['transform']['youtube']['cropLeft']
+            transform.scene_item_transform['cropRight'] = self.config['stream']['transform']['youtube']['cropRight']
+            transform.scene_item_transform['cropTop'] = self.config['stream']['transform']['youtube']['cropTop']
+            transform.scene_item_transform['cropBottom'] = self.config['stream']['transform']['youtube']['cropBottom']
+            transform.scene_item_transform['boundsWidth'] = self.config['stream']['transform']['youtube']['boundsWidth']
+            transform.scene_item_transform['boundsHeight'] = self.config['stream']['transform']['youtube']['boundsHeight']
+            transform.scene_item_transform['boundsType'] = self.config['stream']['transform']['youtube']['boundsType']
         elif 'jiocinema' in self.url:
-            transform.scene_item_transform['cropLeft'] = 185
-            transform.scene_item_transform['cropRight'] = 180
-            transform.scene_item_transform['cropTop'] = 5
-            transform.scene_item_transform['cropBottom'] = 70
-            transform.scene_item_transform['boundsWidth'] = 1280
-            transform.scene_item_transform['boundsHeight'] = 720
-            transform.scene_item_transform['boundsType'] = 'OBS_BOUNDS_SCALE_TO_WIDTH'
+            transform.scene_item_transform['cropLeft'] = self.config['stream']['transform']['jiocinema']['cropLeft']
+            transform.scene_item_transform['cropRight'] = self.config['stream']['transform']['jiocinema']['cropRight']
+            transform.scene_item_transform['cropTop'] = self.config['stream']['transform']['jiocinema']['cropTop']
+            transform.scene_item_transform['cropBottom'] = self.config['stream']['transform']['jiocinema']['cropBottom']
+            transform.scene_item_transform['boundsWidth'] = self.config['stream']['transform']['jiocinema']['boundsWidth']
+            transform.scene_item_transform['boundsHeight'] = self.config['stream']['transform']['jiocinema']['boundsHeight']
+            transform.scene_item_transform['boundsType'] = self.config['stream']['transform']['jiocinema']['boundsType']
         self.client.set_current_program_scene(self.scene_name)
-        # self.client.open_input_interact_dialog(self.source_name)
-        # print(transform.scen)
-        # self.client.
         self.client.set_scene_item_transform(self.scene_name, source_id, transform.scene_item_transform)
 
     def get_latest_recording(self):
@@ -106,22 +110,25 @@ class Streamer:
         latest_file = max(files, key=os.path.getctime)
         return latest_file
 
-    def record(self, interval=10, filename:str=None) -> str:
+    def record(self, filename:str=None) -> str:
         if filename:
             self.client.set_profile_parameter('Output', 'FilenameFormatting', filename.replace('.mp4', ''))
         else:
             self.client.set_profile_parameter('Output', 'FilenameFormatting', str(int(datetime.now().timestamp())))
         self.client.start_record()
-        time.sleep(interval+1)
+        time.sleep(self.config['stream']['recording']['recordingDuration'] + 1)
         response = self.client.stop_record()
-        # filepath = self.get_latest_recording()
         filepath = response.output_path
-        time.sleep(1)
+        time.sleep(1) # buffer
         return filepath
 
 
 
 if __name__ == '__main__':
+    import yaml
+    with open('config-test.yaml') as f:
+        config = yaml.safe_load(f)
+    print(config)
     # port = 4455
     # password = '3ITud3yzXGTATaxI'
 
@@ -138,12 +145,9 @@ if __name__ == '__main__':
     # client.stop_record()
     # print('stop')
     stream_obj = Streamer(
-        source_url='https://youtu.be/GrIOmtbyHNc?si=l0Qep95GpaidsXhR&t=416',
-        scene_name='highlight-test',
-        source_name='youtube',
-        recordings_dir='data\\1709806907\\recordings')
-    # for _ in range(5):
-    #     filepath = stream_obj.record(interval=10)
-    #     print(filepath)
-    #     # add to queue and process highlights
-    #     time.sleep(1)
+        config=config,
+        recordings_dir='data\\a-rz--cricket--CX1761250034177011757-test\\recordings'
+    )
+    for _ in range(5):
+        filepath = stream_obj.record()
+        print(filepath)
