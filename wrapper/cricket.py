@@ -5,7 +5,6 @@ except:
 from datetime import datetime
 from pathlib import Path
 import pycricket
-import platform
 import requests
 import logging
 import json
@@ -22,16 +21,11 @@ class CricketApi(BaseGameApi):
         super().__init__()
         self.api_path = 'https://api.sports.roanuz.com/v5/'
         self.config = config
-        token_path = Path(os.path.join(self.config['api']['tokenDir'], self.config['api']['tokenFile']))
+        token_path = Path(self.config['api']['tokenDir']) / self.config['api']['tokenFile']
         with token_path.open('w'):
             pass
-        system = platform.system()
-        if system == 'Linux':
-            path_separator = '/'
-        elif system == 'Windows':
-            path_separator = '\\'
         self.storage_handler = pycricket.RcaFileStorageHandler(
-            path=self.config['api']['tokenDir']+path_separator, 
+            path=self.config['api']['tokenDir'].rstrip(os.path.sep)+os.path.sep, 
             name=self.config['api']['tokenFile']
         )
         self.PROJECT_KEY = os.environ['CRICKET_PROJECT_KEY']
