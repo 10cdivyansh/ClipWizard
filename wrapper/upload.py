@@ -26,7 +26,6 @@ class UploadWrapper:
             "Content-Type": "application/json"
         }
         # print(self.header)
-        self.aspect_ratio = 0.5625
         self.session = UploadWrapper.get_session()
         # self.session.headers = self.header
         
@@ -56,7 +55,8 @@ class UploadWrapper:
         share_text:str,
         brand_campaign_id:int,
         category_id:int,
-        tags:list[str]
+        tags:list[str],
+        aspect_ratio:float
     ):
         formatted_tags = [{"tags": tag} for tag in tags]
         image_base64 = UploadWrapper.convert_to_base64(preview_path)
@@ -66,7 +66,7 @@ class UploadWrapper:
             "brandCampaignId": brand_campaign_id,
             "imageFile": "data:image/webp;base64," + image_base64,
             "shareAssetFile":"data:video/mp4;base64," + asset_base64,
-            "aspectRatio": self.aspect_ratio,
+            "aspectRatio": aspect_ratio,
             "mapping": [
                 {
                     "suggestionDrawerCategoryID": category_id
@@ -89,12 +89,19 @@ class UploadWrapper:
 
 
 if __name__ == '__main__':
-    clip_path = Path('data\\220900\highlights\\220900\clips\\1710899319-1712800119.mp4')
-    preview_path = Path('data\\220900\highlights\\220900\preview\\1710899319-1712800119.webp')
-    share_text = 'Follow LaLiga matches on Bobble AI Keyboard to get latest highlights, videos and memes!'
-    brand_campaign_id = 1
-    category_id = 32
-    tags = ['sports_2209002', 'trending'] # sports_<MATCH_KEY>
+    import yaml
+    with open('config-test.yaml') as f:
+        config = yaml.safe_load(f)
+    print(config)
+    clip_path = Path('data\\a-rz--cricket--CX1761250034177011757\highlights\\a-rz--cricket--CX1761250034177011757\\branding\id_1\clips\\1711980559-1711980575.mp4')
+    preview_path = Path('data\\a-rz--cricket--CX1761250034177011757\highlights\\a-rz--cricket--CX1761250034177011757\\branding\id_1\preview\\1711980559-1711980575.webp')
+    share_text = config['upload']['shareText']
+    category_id = config['upload']['categoryId']
+    tags = ['sports_260320241'] # sports_<MATCH_KEY>
+    if config['upload']['isTrending']:
+        tags.append('trending')
+    brand_campaign_id = config['upload']['campaignIds']
+    aspect_ratio = config['upload']['aspectRatio']
 
     api = UploadWrapper()
     payload = api.convert_to_payload(
@@ -103,10 +110,11 @@ if __name__ == '__main__':
         share_text,
         brand_campaign_id,
         category_id,
-        tags
+        tags,
+        aspect_ratio=aspect_ratio
     )
-    response = api.upload_to_bucket(payload)
+    response, flag = api.upload_to_bucket(payload)
     # with open('response/curl-request-upload.sh', 'w') as f:
     #     f.write(curlify.to_curl(response.request))
-    print(response.content, response.status_code)
+    print(flag)
     # UploadWrapper.convert_to_base64(Path)
