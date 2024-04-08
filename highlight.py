@@ -19,9 +19,9 @@ logger = logging.getLogger(__name__)
 
 
 class Video2Highlight:
-    def __init__(self, config):
+    def __init__(self, clips_dir, config):
         self.config = config
-        self.root_dir = Path(self.config['rootDir'])
+        self.root_dir = clips_dir
         self.clip_width = self.config['highlight']['clipWidth']
         self.clip_height = self.config['highlight']['clipHeight']
         self.preview_width = self.config['highlight']['previewWidth']
@@ -280,15 +280,13 @@ class Video2Highlight:
     def create_highlights_from_video(
             self, 
             video_path: Path,
-            match_key: int = None,
-            # match_start_unix:int,
             annotate_original=False,
             write_metadata=False,
         ):
         if annotate_original:
             raise NotImplementedError
         # recording_start_unix = Video2Highlight.convert_to_unix(video_path.stem)
-        match_key = str(match_key)
+        match_key = self.config['matchKey']
         recording_start_unix = int(video_path.stem)
         video_dir:Path = self.root_dir / match_key / 'clips'
         video_dir.mkdir(exist_ok=True, parents=True)
