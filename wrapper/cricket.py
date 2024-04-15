@@ -66,7 +66,6 @@ class CricketApi(BaseGameApi):
             params["api_key"] = self.API_KEY
             auth_url = self.api_path + f"core/{self.PROJECT_KEY}/auth/"
             response = self.get_response(auth_url, params, method="post")
-            # print(response)
             if not response['error']:
                 self.storage_handler.set_value("rs_token", response['data']['token'])
                 self.storage_handler.set_value("expires", response['data']['expires'])
@@ -155,16 +154,16 @@ class CricketApi(BaseGameApi):
             else:
                 return response, status_code
             
-    def get_live_match_feed(self, match_key, save=False):
+    def get_live_match_feed(self, save=False):
         prev_response = {}
         # processed_flag = False
         # num_retries = 0
         # timeline_minutes_returned = []
         # timelines = []
         while True:
-            response = self.get_match(match_key=match_key)
+            response = self.get_match(match_key=self.config['matchKey'])
             logger.info('Hit API at: ' + str(time.time()))
-            save_path = self.response_save_dir / f'match-{match_key}.json'
+            save_path = self.response_save_dir / f"match-{self.config['matchKey']}.json"
             # with save_path.open(encoding='utf-8') as f:
             #     response = json.load(f)
             # logger.info('Hit API at: ' + str(time.time()))
@@ -190,11 +189,11 @@ if __name__ == '__main__':
     print('********', token)
     # tournament_key = 'a-rz--cricket--bcci--iplt20--2024-XC10'
     # response = api.get_tournament_fixtures(tournament_key)
-    # matches_response = api.get_tournament_data(tournament_key)
+    # response = api.get_tournament_data(tournament_key)
     # print(matches_response)
-    match_key = 'a-rz--cricket--dN1761250036399992878'
+    match_key = 'a-rz--cricket--hZ1772569415762739216'
     response = api.get_match(match_key)
-    with open('response\cricket\match-a-rz--cricket--dN1761250036399992878.json', 'w') as f:
+    with open('response\cricket\match-a-rz--cricket--hZ1772569415762739216.json', 'w') as f:
         json.dump(response, f, indent=2)
     # timelines = api.get_live_match_feed(match_key, save=True)
     # for timeline in timelines:
