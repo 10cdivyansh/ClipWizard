@@ -1,0 +1,18 @@
+services:
+  cricket:
+    build: .
+    command: "python main_mp_cricket_api.py config.yaml"
+    env_file:
+      - .env
+    volumes:
+      - C:\SimulatedD\Bobble\highlight-detection:/highlight-detection
+    # ports:
+    #   - "4455:4455"
+  non-api:
+    build: .
+    # network_mode: host
+    command: python main_mp_no_api.py config.yaml
+    env_file:
+      - .env
+    volumes:
+      - C:\SimulatedD\Bobble\highlight-detection:/highlight-detection
