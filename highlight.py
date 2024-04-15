@@ -59,6 +59,28 @@ class Video2Highlight:
         y, sr = librosa.load(audio_filepath)
         return y, sr
     
+    def get_audio_from_video_ffmpeg(self, path:str, audio_filepath:str):
+        # if self.config['stream']['connection']['host'] == 'host.docker.internal':
+            # audio_filepath = audio_filepath.replace('C:', '')
+            # path = os.path.join
+        command = [
+            'ffmpeg',
+            '-hide_banner',
+            '-loglevel',
+            'error',
+            '-i',
+            path,
+            '-vn',
+            '-acodec',
+            'pcm_s16le',
+            '-ac',
+            '2',
+            audio_filepath
+        ]
+        subprocess.run(command)
+        y, sr = librosa.load(audio_filepath.replace('file:', ''))
+        return y, sr
+    
     def butter_bandpass(self, lowcut, highcut, fs, order=5):
         nyq = 0.5 * fs
         low = lowcut / nyq
@@ -138,6 +160,51 @@ class Video2Highlight:
         filter_string += f'fps={self.fps}'
         # final command
         command_str = ' '.join(self.ffmpeg_command)
+        command_str = command_str.format(
+            start_time=Video2Highlight.convert_second_to_timestamp(start_sec),
+            end_time=Video2Highlight.convert_second_to_timestamp(end_sec),
+            input_file=str(input_filepath),
+            filter_string=filter_string,
+            output_file=str(output_filepath)
+        )
+        command = command_str.split()
+        # print(command)
+        subprocess.run(command)
+
+    def get_preview_from_video_ffmpeg(
+            self,
+            input_filepath:Path, 
+            output_filepath:Path,
+            start_sec,
+            end_sec,
+            resolution=(405,720),
+            fps=8
+        ):
+        ffmpeg_command = [
+            'ffmpeg',
+            '-hide_banner',
+            '-loglevel',
+            'error',
+            '-ss',
+            '{start_time}',
+            '-to',
+            '{end_time}',
+            '-i',
+            '{input_file}',
+            # '-c:v',
+            # f"{self.config['highlight']['videoCodec']}",
+            '-vf',
+            '{filter_string}',
+            # '-c:a',
+            # f"copy",
+            '-r',
+            f'{fps}',
+            '-an',
+            '{output_file}'
+        ]
+        filter_string = f'scale={resolution[0]}:{resolution[1]},pad=ceil(iw/2)*2:ceil(ih/2)*2'
+        # filter_string += f'scale={resolution[0]}:{resolution[1]},fps={fps}'
+        command_str = ' '.join(ffmpeg_command)
         command_str = command_str.format(
             start_time=Video2Highlight.convert_second_to_timestamp(start_sec),
             end_time=Video2Highlight.convert_second_to_timestamp(end_sec),
@@ -268,7 +335,7 @@ class Video2Highlight:
     def get_metadata_from_csv(path:Path):
         data = {
             'clip_path': [],
-            'webp_path': [],
+            'preview_path': [],
             'rmse': [],
             'start_time': [],
             'end_time': []
@@ -296,10 +363,12 @@ class Video2Highlight:
             metadata_path = video_dir / 'metadata.csv'
             data = Video2Highlight.get_metadata_from_csv(metadata_path)
 
-        clip = VideoFileClip(str(video_path))
+        # clip = VideoFileClip(str(video_path))
         audio_filepath = self.audio_dir / video_path.with_suffix('.wav').name
-        audio, sr = self.get_audio_from_video(clip, str(audio_filepath))
-        clip.close()
+        # logger.info(str(audio_filepath))
+        # audio, sr = self.get_audio_from_video(clip, str(audio_filepath))
+        # clip.close()
+        audio, sr = self.get_audio_from_video_ffmpeg(str(video_path), str(audio_filepath))
         filtered_audio = self.filter_audio(audio, sr)
         logger.info(f'Saved audio {audio_filepath.name}')
         # filtered_audio = self.get_background_noise(filtered_audio, sr)
@@ -331,10 +400,11 @@ class Video2Highlight:
                 os.remove(filepath)
             webp_filename = filename.replace('.mp4', '.webp')
             gif_filename = filename.replace('.mp4', '.gif')
-            webp_filepath = preview_dir / webp_filename
-            gif_filepath = preview_dir / gif_filename
-            if os.path.exists(webp_filepath):
-                os.remove(webp_filepath)
+            preview_filepath = preview_dir / filename
+            # gif_filepath = preview_dir / gif_filename
+            # preview_filepath = preview_dir / filename
+            if os.path.exists(preview_filepath):
+                os.remove(preview_filepath)
             # highlight_clip.write_videofile(str(filepath))
             self.process_video_ffmpeg(
                 input_filepath=video_path,
@@ -345,13 +415,20 @@ class Video2Highlight:
             )
             logger.info(f'Generated highlight {filepath.name}')
             preview_resolution = (self.preview_height, self.preview_width)
-            gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=preview_resolution, remove=False)
-            webp_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=webp_filepath, remove=True)
-            # highlight_clip.subclip(0, 4).write_videofile(str(webp_filepath), codec='libwebp')
-            paths.append((filepath, webp_filepath))
+            # gif_filepath = Video2Highlight.mp4_to_gif(filepath, save_path=gif_filepath, resolution=preview_resolution, remove=False)
+            # preview_filepath = Video2Highlight.gif_to_webp(gif_filepath, save_path=preview_filepath, remove=True)
+            self.get_preview_from_video_ffmpeg(
+                input_filepath=filepath,
+                output_filepath=preview_filepath,
+                start_sec=0,
+                end_sec=5,
+                resolution=preview_resolution
+            )
+            logger.info(f'Generated highlight preview {preview_filepath.name}')
+            paths.append((filepath, preview_filepath))
             if write_metadata:
                 data['clip_path'].append(str(filepath))
-                data['webp_path'].append(str(webp_filepath))
+                data['preview_path'].append(str(preview_filepath))
                 data['rmse'].append(rmse)
                 data['start_time'].append(unix_start)
                 data['end_time'].append(unix_end)
