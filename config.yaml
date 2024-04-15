@@ -1,17 +1,18 @@
-matchKey: '1675452824412098573'
+matchKey: 'test'
+projectDir: 'C:\SimulatedD\Bobble\highlight-detection'
 rootDir: data
 stream:
   connection:
-    host: localhost # "host.docker.internal" in docker environment, "localhost" otherwise
+    host: host.docker.internal # "host.docker.internal" in docker environment, "localhost" otherwise
     port: 4455
     password: 3ITud3yzXGTATaxI
     timeout: 5
   recording:
-    sourceUrl: 'https://www.jiocinema.com'
+    sourceUrl: 'https://youtu.be/GrIOmtbyHNc?si=A1FRJsvist1QTea0&t=1895'
     sceneName: highlight
-    sourceName: jiocinema
-    recordingDuration: 120
-    startEpoch: 1710075600
+    sourceName: youtube
+    recordingDuration: 60
+    startEpoch: 1712757600
   settings:
     inputWidth: 1280
     inputHeight: 720
@@ -54,6 +55,7 @@ upload:
   categoryId: 32
   campaignIds:
     - 1
-  shareText: "Follow LaLiga matches on Bobble AI Keyboard to get latest highlights, videos and memes: <Invite Link>"
+  shareText: "Follow IPL matches on Bobble AI Keyboard to get latest highlights, videos and memes!"
   isTrending: false
   aspectRatio: 0.5625
+  flag: false
