@@ -1,0 +1,6 @@
+FROM python:3.11.4
+WORKDIR /highlight-detection
+COPY . .
+COPY example.env .env
+RUN apt-get -y update && apt-get -y upgrade && apt-get install -y --no-install-recommends ffmpeg
+RUN pip install -r requirements-latest.txt --use-deprecated=legacy-resolver
