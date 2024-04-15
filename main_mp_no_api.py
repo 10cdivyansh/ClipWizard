@@ -1,4 +1,5 @@
 # main.py
+import os
 import sys
 import time
 import yaml
@@ -20,7 +21,7 @@ def worker1(
         recordings_dir, 
         config
     ):
-    # print(recordings_dir.value.decode("utf-8"))
+    print(recordings_dir.value.decode("utf-8"))
     streamer_obj = Streamer(
         config,
         recordings_dir=recordings_dir.value.decode("utf-8")
@@ -28,7 +29,7 @@ def worker1(
     # print(pause_flag.value)
     # curr_timestamp = int(datetime.now().timestamp())
     # while True:
-    for _ in range(3):
+    for _ in range(1):
         # if curr_timestamp < start_timestamp:
         #     # match not started
         #     continue
@@ -38,6 +39,7 @@ def worker1(
         if run_flag.value and not pause_flag.value:
             # print('Reccording')
             filepath = streamer_obj.record()
+            filepath = os.path.relpath(filepath.replace('\\', '/'), config['projectDir'].replace('\\', '/'))
             logger.info('Recorded: ' + str(filepath))
             # add to queue and process highlights
             process_queue.put(filepath)
@@ -86,10 +88,12 @@ def worker2(
                 clips_dir = save_dir/ 'clips'
                 preview_dir.mkdir(parents=True, exist_ok=True)
                 clips_dir.mkdir(parents=True, exist_ok=True)
-                preview_save_path = preview_dir / preview_path.name
+                preview_save_path = preview_dir / preview_path.name.replace('.mp4', '.webp')
                 clip_save_path = clips_dir / clip_path.name
                 create_preview_with_branding(preview_path, brand_id, preview_save_path)
+                logger.info(f'Generated highlight with branding {clip_save_path.name}')
                 create_clip_with_branding(clip_path, brand_id, clip_save_path)
+                logger.info(f'Generated highlight preview with branding {preview_save_path.name}')
                 # create payload
                 payload = upload_obj.convert_to_payload(
                     clip_path=clip_save_path,
@@ -134,9 +138,10 @@ if __name__ == "__main__":
     SCENE_NAME = CONFIG['stream']['recording']['sceneName']
     SOURCE_NAME = CONFIG['stream']['recording']['sourceName']
     DATA_DIR = CONFIG['rootDir']
+    PROJECT_DIR = CONFIG['projectDir']
     ROOT_DIR = multiprocessing.Array('c', bytes(str(Path(DATA_DIR) / str(MATCH_KEY)), 'utf-8'))
     RESPONSE_SAVE_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'response'), 'utf-8'))
-    RECORDINGS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'recordings'), 'utf-8'))
+    RECORDINGS_DIR = multiprocessing.Array('c', bytes(str(Path(PROJECT_DIR) / Path(ROOT_DIR.value.decode('utf-8')) / 'recordings').replace('/', '\\'), 'utf-8'))
     HIGHLIGHTS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'highlights'), 'utf-8'))
     BRAND_IDS = CONFIG['upload']['campaignIds']
     # print(RECORDINGS_DIR.value)
@@ -150,14 +155,15 @@ if __name__ == "__main__":
     # Create processes
     p1 = multiprocessing.Process(target=worker1, args=(processing_queue, run_flag, pause_flag, RECORDINGS_DIR, CONFIG))
     p2 = multiprocessing.Process(target=worker2, args=(CONFIG, processing_queue, upload_queue, HIGHLIGHTS_DIR))
-    p3 = multiprocessing.Process(target=worker3, args=(upload_queue,))
-    # p4 = multiprocessing.Process(target=worker4, args=(upload_queue))
+    if CONFIG['upload']['flag']:
+        logger.info('Upload flag set to True')
+        p3 = multiprocessing.Process(target=worker3, args=(upload_queue,))
 
     # Start processes
     p1.start()
     p2.start()
-    p3.start()
-    # p4.start()
+    if CONFIG['upload']['flag']:
+        p3.start()
 
     # if not p1.is_alive():
     #     p2.kill()
@@ -165,5 +171,5 @@ if __name__ == "__main__":
     # Join processes
     p1.join()
     p2.join()
-    p3.join()
-    # p4.join()
+    if CONFIG['upload']['flag']:
+        p3.join()
