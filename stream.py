@@ -23,7 +23,7 @@ class Streamer:
         self.password = self.config['stream']['connection']['password']
         self.timeout = self.config['stream']['connection']['timeout']
         self.recordings_dir = recordings_dir
-        os.makedirs(self.recordings_dir, exist_ok=True)
+        # os.makedirs(self.recordings_dir, exist_ok=True)
         self.scene_name = self.config['stream']['recording']['sceneName']
         self.source_name = self.config['stream']['recording']['sourceName']
         self.url = self.config['stream']['recording']['sourceUrl']
@@ -37,8 +37,12 @@ class Streamer:
         logger.info('Video settings set')
         self.set_scene()
         logger.info('Scene set')
-        self.client.set_record_directory(os.path.abspath(self.recordings_dir))
-        logger.info('Recording dir set')
+        if self.config['stream']['connection']['host'] == 'localhost':
+            self.client.set_record_directory(os.path.abspath(self.recordings_dir))
+        else:
+            os.makedirs(self.recordings_dir.replace(config['projectDir'], '').replace('\\','/').lstrip('/'))
+            self.client.set_record_directory(self.recordings_dir)
+        logger.info(f'Recording dir set to {self.recordings_dir}')
 
     def set_video_settings(self):
         # settings = {
