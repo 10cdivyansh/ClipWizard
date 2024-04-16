@@ -1,5 +1,5 @@
 # script for cricket highlight detection with roanuz api support
-
+import os
 import sys
 import time
 import yaml
@@ -7,7 +7,6 @@ import logging
 import multiprocessing
 from pathlib import Path
 from stream import Streamer
-from datetime import datetime
 from highlight import Video2Highlight
 from wrapper.upload import UploadWrapper
 from wrapper.cricket import CricketApi
@@ -45,6 +44,8 @@ def worker1(
         if run_flag.value and not pause_flag.value:
             # print('Reccording')
             filepath = streamer_obj.record()
+            if config['stream']['connection']['host'] == 'host.docker.internal':
+                filepath = os.path.relpath(filepath.replace('\\', '/'), config['projectDir'].replace('\\', '/'))
             logger.info('Recorded: ' + str(filepath))
             # add to queue and process highlights
             process_queue.put(filepath)
@@ -184,11 +185,19 @@ if __name__ == "__main__":
     with open(sys.argv[1]) as f:
         CONFIG = yaml.safe_load(f)
     print(yaml.safe_dump(CONFIG, indent=2))
-    MATCH_KEY = CONFIG['matchKey']
+    MATCH_KEY = CONFIG['matchKey'] # dummy
+    START_EPOCH = CONFIG['stream']['recording']['startEpoch']
+    DURATION = CONFIG['stream']['recording']['recordingDuration']
+    CATEGORY_ID = CONFIG['upload']['categoryId']
+    SHARE_TEXT = CONFIG['upload']['shareText']
+    URL = CONFIG['stream']['recording']['sourceUrl']
+    SCENE_NAME = CONFIG['stream']['recording']['sceneName']
+    SOURCE_NAME = CONFIG['stream']['recording']['sourceName']
     DATA_DIR = CONFIG['rootDir']
+    PROJECT_DIR = CONFIG['projectDir']
     ROOT_DIR = multiprocessing.Array('c', bytes(str(Path(DATA_DIR) / str(MATCH_KEY)), 'utf-8'))
     RESPONSE_SAVE_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'response'), 'utf-8'))
-    RECORDINGS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'recordings'), 'utf-8'))
+    RECORDINGS_DIR = multiprocessing.Array('c', bytes(str(Path(PROJECT_DIR) / Path(ROOT_DIR.value.decode('utf-8')) / 'recordings').replace('/', '\\'), 'utf-8'))
     HIGHLIGHTS_DIR = multiprocessing.Array('c', bytes(str(Path(ROOT_DIR.value.decode('utf-8')) / 'highlights'), 'utf-8'))
     BRAND_IDS = CONFIG['upload']['campaignIds']
     # print(RECORDINGS_DIR.value)
@@ -204,13 +213,16 @@ if __name__ == "__main__":
     p1 = multiprocessing.Process(target=worker1, args=(processing_queue, run_flag, pause_flag, RECORDINGS_DIR, CONFIG))
     p2 = multiprocessing.Process(target=worker2, args=(CONFIG, processing_queue, confirmation_queue, HIGHLIGHTS_DIR))
     p3 = multiprocessing.Process(target=worker3, args=(CONFIG, HIGHLIGHTS_DIR, RESPONSE_SAVE_DIR, confirmation_queue, upload_queue))
-    p4 = multiprocessing.Process(target=worker4, args=(CONFIG, upload_queue, HIGHLIGHTS_DIR))
+    if CONFIG['upload']['flag']:
+        logger.info('Upload flag set to True')
+        p4 = multiprocessing.Process(target=worker4, args=(CONFIG, upload_queue, HIGHLIGHTS_DIR))
 
     # Start processes
     p1.start()
     p2.start()
     p3.start()
-    p4.start()
+    if CONFIG['upload']['flag']:
+        p4.start()
 
     # if not p1.is_alive():
     #     p2.kill()
@@ -219,4 +231,5 @@ if __name__ == "__main__":
     p1.join()
     p2.join()
     p3.join()
-    p4.join()
+    if CONFIG['upload']['flag']:
+        p4.join()

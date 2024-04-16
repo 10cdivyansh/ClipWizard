@@ -39,7 +39,8 @@ def worker1(
         if run_flag.value and not pause_flag.value:
             # print('Reccording')
             filepath = streamer_obj.record()
-            filepath = os.path.relpath(filepath.replace('\\', '/'), config['projectDir'].replace('\\', '/'))
+            if config['stream']['connection']['host'] == 'host.docker.internal':
+                filepath = os.path.relpath(filepath.replace('\\', '/'), config['projectDir'].replace('\\', '/'))
             logger.info('Recorded: ' + str(filepath))
             # add to queue and process highlights
             process_queue.put(filepath)
