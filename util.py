@@ -184,38 +184,62 @@ def add_text_overlay(img, text):
 
 
 def create_preview_with_branding(preview_path:Path, brand_id, save_path, text_overlay=None, quality=15):
-    brand_folder = Path('assets') / 'campaigns' / f'id_{brand_id}'
-    assert brand_folder.exists(), 'Invalid brand id provided: '+brand_id
-    # brand_preview = brand_folder / 'branding.webp'
-    brand_logo_path = brand_folder / 'branding.png'
-    cap1 = cv2.VideoCapture(str(preview_path))
-    width = int(cap1.get(cv2.CAP_PROP_FRAME_HEIGHT)) - 1 # extra one during preview encoding
-    height = int(cap1.get(cv2.CAP_PROP_FRAME_WIDTH))
-    logo_img = cv2.imread(str(brand_logo_path), cv2.IMREAD_UNCHANGED)
-    logo_img = cv2.resize(
-        logo_img, 
-        (int(logo_img.shape[0]/1.5), int(logo_img.shape[1]/1.5))
-    )
-    frames = []
-    while cap1.isOpened():
-        flag, frame = cap1.read()
-        if not flag:
-            break
-        frame = cv2.resize(frame, (width, height))
-        frame = overlay(frame, logo_img, (10,10))
-        if text_overlay:
-            frame = add_text_overlay(frame, text_overlay)
-        _, buf = cv2.imencode(".webp", frame, [cv2.IMWRITE_WEBP_QUALITY, quality])
-        img = cv2.imdecode(buf, 1)
-        # print(img.shape)
-        frames.append(cv2.cvtColor(img, cv2.COLOR_BGRA2RGBA))
-    # cv2.imwrite(str(save_path.with_suffix('.png')), frames[0])
-    imageio.mimsave(str(save_path), frames, 'WEBP')
-    logger.info('Compressing preview...')
-    save_path = compress_webp(save_path)
-    size = get_size(save_path, unit='kb')
-    logger.info(f'Size of {save_path.name} after compression={size} KB')
-    return save_path
+    if brand_id:
+        brand_folder = Path('assets') / 'campaigns' / f'id_{brand_id}'
+        assert brand_folder.exists(), 'Invalid brand id provided: '+brand_id
+        # brand_preview = brand_folder / 'branding.webp'
+        brand_logo_path = brand_folder / 'branding.png'
+        cap1 = cv2.VideoCapture(str(preview_path))
+        width = int(cap1.get(cv2.CAP_PROP_FRAME_HEIGHT)) - 1 # extra one during preview encoding
+        height = int(cap1.get(cv2.CAP_PROP_FRAME_WIDTH))
+        logo_img = cv2.imread(str(brand_logo_path), cv2.IMREAD_UNCHANGED)
+        logo_img = cv2.resize(
+            logo_img, 
+            (int(logo_img.shape[0]/1.5), int(logo_img.shape[1]/1.5))
+        )
+        frames = []
+        while cap1.isOpened():
+            flag, frame = cap1.read()
+            if not flag:
+                break
+            frame = cv2.resize(frame, (width, height))
+            frame = overlay(frame, logo_img, (10,10))
+            if text_overlay:
+                frame = add_text_overlay(frame, text_overlay)
+            _, buf = cv2.imencode(".webp", frame, [cv2.IMWRITE_WEBP_QUALITY, quality])
+            img = cv2.imdecode(buf, 1)
+            # print(img.shape)
+            frames.append(cv2.cvtColor(img, cv2.COLOR_BGRA2RGBA))
+        # cv2.imwrite(str(save_path.with_suffix('.png')), frames[0])
+        imageio.mimsave(str(save_path), frames, 'WEBP')
+        logger.info('Compressing preview...')
+        save_path = compress_webp(save_path)
+        size = get_size(save_path, unit='kb')
+        logger.info(f'Size of {save_path.name} after compression={size} KB')
+        return save_path
+    else:
+        cap1 = cv2.VideoCapture(str(preview_path))
+        width = int(cap1.get(cv2.CAP_PROP_FRAME_HEIGHT)) - 1 # extra one during preview encoding
+        height = int(cap1.get(cv2.CAP_PROP_FRAME_WIDTH))
+        frames = []
+        while cap1.isOpened():
+            flag, frame = cap1.read()
+            if not flag:
+                break
+            frame = cv2.resize(frame, (width, height))
+            if text_overlay:
+                frame = add_text_overlay(frame, text_overlay)
+            _, buf = cv2.imencode(".webp", frame, [cv2.IMWRITE_WEBP_QUALITY, quality])
+            img = cv2.imdecode(buf, 1)
+            # print(img.shape)
+            frames.append(cv2.cvtColor(img, cv2.COLOR_BGRA2RGBA))
+        # cv2.imwrite(str(save_path.with_suffix('.png')), frames[0])
+        imageio.mimsave(str(save_path), frames, 'WEBP')
+        logger.info('Compressing preview...')
+        save_path = compress_webp(save_path)
+        size = get_size(save_path, unit='kb')
+        logger.info(f'Size of {save_path.name} after compression={size} KB')
+        return save_path
 
 
 def create_clip_with_branding(clip_path:Path, brand_id, save_path:Path):

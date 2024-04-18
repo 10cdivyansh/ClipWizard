@@ -40,7 +40,7 @@ class Streamer:
         if self.config['stream']['connection']['host'] == 'localhost':
             self.client.set_record_directory(os.path.abspath(self.recordings_dir))
         else:
-            os.makedirs(self.recordings_dir.replace(config['projectDir'], '').replace('\\','/').lstrip('/'))
+            os.makedirs(self.recordings_dir.replace(config['projectDir'], '').replace('\\','/').lstrip('/'), exist_ok=True)
             self.client.set_record_directory(self.recordings_dir)
         logger.info(f'Recording dir set to {self.recordings_dir}')
 

@@ -69,11 +69,13 @@ def worker2(
         if config['upload']['isTrending']:
             tags.append('trending')
         for clip_path, preview_path in paths:
-            if len(config['upload']['campaignIds']) < 0:
+            if not config['upload']['campaignIds'] or len(config['upload']['campaignIds']) < 0:
                 # upload original clips and pass brand_id as None
+                preview_save_path = preview_path.with_suffix('.webp')
+                create_preview_with_branding(preview_path, None, preview_save_path)
                 payload = upload_obj.convert_to_payload(
                     clip_path=clip_path,
-                    preview_path=preview_path,
+                    preview_path=preview_save_path,
                     share_text=config['upload']['shareText'],
                     brand_campaign_id=None,
                     category_id=config['upload']['categoryId'],

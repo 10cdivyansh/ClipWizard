@@ -7,6 +7,7 @@ import logging
 import multiprocessing
 from pathlib import Path
 from stream import Streamer
+from datetime import datetime
 from highlight import Video2Highlight
 from wrapper.upload import UploadWrapper
 from wrapper.cricket import CricketApi
@@ -32,12 +33,12 @@ def worker1(
         recordings_dir=recordings_dir.value.decode("utf-8")
     )
     # print(pause_flag.value)
-    # curr_timestamp = int(datetime.now().timestamp())
-    # while True:
-    for _ in range(3):
-        # if curr_timestamp < start_timestamp:
-        #     # match not started
-        #     continue
+    while True:
+        curr_timestamp = int(datetime.now().timestamp())
+    # for _ in range(3):
+        if curr_timestamp < int(config['stream']['recording']['startEpoch']):
+            # match not started
+            continue
         if run_flag.value and pause_flag.value:
             logger.info('Recording paused...')
             continue
@@ -135,15 +136,18 @@ def worker4(
         tags = [f"sports_{config['matchKey']}"]
         if config['upload']['isTrending']:
             tags.append('trending')
-        if len(config['upload']['campaignIds']) < 0:
+        if not config['upload']['campaignIds'] or len(config['upload']['campaignIds']) < 0:
             # upload original clips and pass brand_id as None
+            preview_save_path = preview_path.with_suffix('.webp')
+            create_preview_with_branding(preview_path, None, preview_save_path)
             payload = upload_obj.convert_to_payload(
                 clip_path=clip_path,
-                preview_path=preview_path,
+                preview_path=preview_save_path,
                 share_text=config['upload']['shareText'],
-                brand_campaign_id=-1,
+                brand_campaign_id=None,
                 category_id=config['upload']['categoryId'],
-                tags=tags
+                tags=tags,
+                aspect_ratio=config['upload']['aspectRatio']
             )
             content_id, status = upload_obj.upload_to_bucket(payload)
             if not status:
@@ -157,7 +161,7 @@ def worker4(
                 clips_dir = save_dir/ 'clips'
                 preview_dir.mkdir(parents=True, exist_ok=True)
                 clips_dir.mkdir(parents=True, exist_ok=True)
-                preview_save_path = preview_dir / preview_path.name
+                preview_save_path = preview_dir / preview_path.name.replace('.mp4', '.webp')
                 clip_save_path = clips_dir / clip_path.name
                 create_preview_with_branding(preview_path, brand_id, preview_save_path)
                 create_clip_with_branding(clip_path, brand_id, clip_save_path)
@@ -168,7 +172,8 @@ def worker4(
                     share_text=config['upload']['shareText'],
                     brand_campaign_id=brand_id,
                     category_id=config['upload']['categoryId'],
-                    tags=tags
+                    tags=tags,
+                    aspect_ratio=config['upload']['aspectRatio']
                 )
                 content_id, status = upload_obj.upload_to_bucket(payload)
                 if not status:
