@@ -18,9 +18,9 @@ import os
 class UploadWrapper:
     def __init__(self) -> None:
         load_dotenv()
-        self.upload_url = 'https://internal-dashboard-api.bobbleapp.asia/v4/internal/suggestionDrawerContent'
+        self.upload_url = 'https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent'
         self.header = {
-            "Authority": "internal-dashboard-api.bobbleapp.asia",
+            "Authority": "internal-dashboard-api.bobbleapp.me",
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
             "Authorization": f"Bearer {os.environ['BEARER'].strip()}",
             "Content-Type": "application/json"
@@ -93,14 +93,14 @@ if __name__ == '__main__':
     with open('config-test.yaml') as f:
         config = yaml.safe_load(f)
     print(config)
-    clip_path = Path('data\\a-rz--cricket--CX1761250034177011757\highlights\\a-rz--cricket--CX1761250034177011757\\branding\id_1\clips\\1711980559-1711980575.mp4')
-    preview_path = Path('data\\a-rz--cricket--CX1761250034177011757\highlights\\a-rz--cricket--CX1761250034177011757\\branding\id_1\preview\\1711980559-1711980575.webp')
+    clip_path = Path('data\\a-rz--cricket--RD1772569428203044891\highlights\\a-rz--cricket--RD1772569428203044891\clips\\1713624081-1713624096.mp4')
+    preview_path = Path('data\\a-rz--cricket--RD1772569428203044891\highlights\\a-rz--cricket--RD1772569428203044891\preview\\1713624081-1713624096.webp')
     share_text = config['upload']['shareText']
     category_id = config['upload']['categoryId']
-    tags = ['sports_260320241'] # sports_<MATCH_KEY>
+    tags = ['sports_a-rz--cricket--RD1772569428203044891'] # sports_<MATCH_KEY>
     if config['upload']['isTrending']:
         tags.append('trending')
-    brand_campaign_id = config['upload']['campaignIds']
+    brand_campaign_id = None
     aspect_ratio = config['upload']['aspectRatio']
 
     api = UploadWrapper()

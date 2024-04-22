@@ -1,4 +1,4 @@
-matchKey: 'test'
+matchKey: 'a-rz--cricket--RD1772569428203044891'
 projectDir: 'C:\SimulatedD\Bobble\highlight-detection'
 rootDir: data
 stream:
@@ -8,11 +8,11 @@ stream:
     password: 3ITud3yzXGTATaxI
     timeout: 5
   recording:
-    sourceUrl: 'https://youtu.be/GrIOmtbyHNc?si=A1FRJsvist1QTea0&t=1895'
+    sourceUrl: 'https://www.jiocinema.com/sports/cricket/delhi-capitals-vs-sunrisers-hyderabad/3948229'
     sceneName: highlight
-    sourceName: youtube
-    recordingDuration: 60
-    startEpoch: 1712757600
+    sourceName: jiocinema
+    recordingDuration: 120
+    startEpoch: 1713621600
   settings:
     inputWidth: 1280
     inputHeight: 720
@@ -52,10 +52,9 @@ api:
   tokenFile: token.txt
   tokenDir: '.'
 upload:
-  categoryId: 32
+  categoryId: 21 # 32 for stage
   campaignIds:
-    - 1
   shareText: "Follow IPL matches on Bobble AI Keyboard to get latest highlights, videos and memes!"
-  isTrending: false
+  isTrending: true
   aspectRatio: 0.5625
-  flag: false
+  flag: true
