@@ -78,7 +78,7 @@ class Video2Highlight:
             audio_filepath
         ]
         subprocess.run(command)
-        y, sr = librosa.load(audio_filepath.replace('file:', ''))
+        y, sr = librosa.load(audio_filepath)
         return y, sr
     
     def butter_bandpass(self, lowcut, highcut, fs, order=5):
