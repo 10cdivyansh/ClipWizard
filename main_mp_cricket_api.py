@@ -3,6 +3,7 @@ import os
 import sys
 import time
 import yaml
+import queue
 import logging
 import multiprocessing
 from pathlib import Path
@@ -33,7 +34,8 @@ def worker1(
         recordings_dir=recordings_dir.value.decode("utf-8")
     )
     # print(pause_flag.value)
-    while True:
+    # while True:
+    while run_flag.value:
         curr_timestamp = int(datetime.now().timestamp())
     # for _ in range(3):
         if curr_timestamp < int(config['stream']['recording']['startEpoch']):
@@ -55,16 +57,19 @@ def worker1(
         if not run_flag.value and pause_flag.value:
             break
     # run_flag.value = False
+    logger.info('Stopping recording process...')
 
 def worker2(
         config, 
         process_queue:multiprocessing.Queue, 
         confirmation_queue:multiprocessing.Queue,  
-        clips_dir
+        clips_dir,
+        run_flag:multiprocessing.Value
     ):
     clips_dir = Path(clips_dir.value.decode('utf-8'))
     highlight_obj = Video2Highlight(clips_dir, config)
-    while True:# and not process_queue.empty():
+    # while True:# and not process_queue.empty():
+    while run_flag.value:
         filepath = process_queue.get()
         logger.info('Processing: ' + str(filepath))
         paths = highlight_obj.create_highlights_from_video(Path(filepath), write_metadata=True)
@@ -81,6 +86,7 @@ def worker2(
         # aaa
         for clip_path, preview_path in paths:
             confirmation_queue.put((str(clip_path), str(preview_path)))
+    logger.info('Stopping highlight generation process...')
 
 def worker3(
         config, 
@@ -88,6 +94,7 @@ def worker3(
         response_dir, 
         confirmation_queue:multiprocessing.Queue,
         upload_queue:multiprocessing.Queue,
+        run_flag:multiprocessing.Value
     ):
     # check for confirmed highlights thru api
     response_dir = Path(response_dir.value.decode('utf-8'))
@@ -97,7 +104,12 @@ def worker3(
     while True:
         clip_path, preview_path = confirmation_queue.get()
         time.sleep(10)
-        timelines, status_code = api_obj.get_live_match_feed(save=True)
+        timelines, status_code, match_status = api_obj.get_live_match_feed(save=True)
+        # match_status is true if ongoing, false if completed
+        if not match_status:
+            run_flag.value = False
+            logger.info('Match has ended, stopping...')
+            break
         is_highlight = False
         clip_path = Path(clip_path)
         preview_path = Path(preview_path)
@@ -120,6 +132,7 @@ def worker3(
             continue
         # is highlight, add to upload_queue
         upload_queue.put((str(clip_path), str(preview_path)))
+    logger.info('Stopping highlight confirmation process...')
 
 
 def worker4(
@@ -130,7 +143,10 @@ def worker4(
     upload_obj = UploadWrapper()
     clips_dir_path = Path(clips_dir.value.decode("utf-8"))
     while True:
-        clip_path, preview_path = upload_queue.get()
+        try:
+            clip_path, preview_path = upload_queue.get(timeout=config['stream']['recording']['recordingDuration']*3)
+        except queue.Empty:
+            break
         clip_path = Path(clip_path)
         preview_path = Path(preview_path)
         tags = [f"sports_{config['matchKey']}"]
@@ -216,8 +232,8 @@ if __name__ == "__main__":
     
     # Create processes
     p1 = multiprocessing.Process(target=worker1, args=(processing_queue, run_flag, pause_flag, RECORDINGS_DIR, CONFIG))
-    p2 = multiprocessing.Process(target=worker2, args=(CONFIG, processing_queue, confirmation_queue, HIGHLIGHTS_DIR))
-    p3 = multiprocessing.Process(target=worker3, args=(CONFIG, HIGHLIGHTS_DIR, RESPONSE_SAVE_DIR, confirmation_queue, upload_queue))
+    p2 = multiprocessing.Process(target=worker2, args=(CONFIG, processing_queue, confirmation_queue, HIGHLIGHTS_DIR, run_flag))
+    p3 = multiprocessing.Process(target=worker3, args=(CONFIG, HIGHLIGHTS_DIR, RESPONSE_SAVE_DIR, confirmation_queue, upload_queue, run_flag))
     if CONFIG['upload']['flag']:
         logger.info('Upload flag set to True')
         p4 = multiprocessing.Process(target=worker4, args=(CONFIG, upload_queue, HIGHLIGHTS_DIR))
@@ -228,9 +244,6 @@ if __name__ == "__main__":
     p3.start()
     if CONFIG['upload']['flag']:
         p4.start()
-
-    # if not p1.is_alive():
-    #     p2.kill()
     
     # Join processes
     p1.join()
