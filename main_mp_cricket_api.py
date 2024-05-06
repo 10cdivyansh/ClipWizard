@@ -109,6 +109,7 @@ def worker3(
         if not match_status:
             run_flag.value = False
             logger.info('Match has ended, stopping...')
+            upload_queue.put(None)
             break
         is_highlight = False
         clip_path = Path(clip_path)
@@ -147,6 +148,9 @@ def worker4(
             clip_path, preview_path = upload_queue.get(timeout=config['stream']['recording']['recordingDuration']*3)
         except queue.Empty:
             break
+        except TypeError:
+            # match has ended, queue had element of NoneType
+            break
         clip_path = Path(clip_path)
         preview_path = Path(preview_path)
         tags = [f"sports_{config['matchKey']}"]
@@ -182,20 +186,21 @@ def worker4(
                 create_preview_with_branding(preview_path, brand_id, preview_save_path)
                 create_clip_with_branding(clip_path, brand_id, clip_save_path)
                 # create payload
-                payload = upload_obj.convert_to_payload(
-                    clip_path=clip_save_path,
-                    preview_path=preview_save_path,
-                    share_text=config['upload']['shareText'],
-                    brand_campaign_id=brand_id,
-                    category_id=config['upload']['categoryId'],
-                    tags=tags,
-                    aspect_ratio=config['upload']['aspectRatio']
-                )
-                content_id, status = upload_obj.upload_to_bucket(payload)
-                if not status:
-                    logger.info(f'Could not upload content: {payload["filename"]}')
-                else:
-                    logger.info(f'Uploaded successfully with content id: {content_id}')
+                # payload = upload_obj.convert_to_payload(
+                #     clip_path=clip_save_path,
+                #     preview_path=preview_save_path,
+                #     share_text=config['upload']['shareText'],
+                #     brand_campaign_id=brand_id,
+                #     category_id=config['upload']['categoryId'],
+                #     tags=tags,
+                #     aspect_ratio=config['upload']['aspectRatio']
+                # )
+                # content_id, status = upload_obj.upload_to_bucket(payload)
+                # if not status:
+                #     logger.info(f'Could not upload content: {payload["filename"]}')
+                # else:
+                #     logger.info(f'Uploaded successfully with content id: {content_id}')
+    logger.info('Stopping highlight upload process...')
     # payload['content_id'] = content_id
     # write payload to csv file (without b64 and bearer auth)
 
