@@ -10,6 +10,7 @@ import pytz
 import time
 import cv2
 import sys
+import re
 
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -275,6 +276,16 @@ def create_clip_with_branding(clip_path:Path, brand_id, save_path:Path):
     command = command_str.split()
     subprocess.run(command)
 
+def extract_text_between_tags(text, tag):
+    pattern = f"<{tag}>(.*?)</{tag}>"
+    matches = re.findall(pattern, text)
+    return list(set(matches))[0].lower().replace('!', '')
+
+def get_share_text(config, comment):
+    sharetext = config['upload']['shareText']
+    event_comment = extract_text_between_tags(comment, 'b')
+    final = f'*{event_comment}!*\n{sharetext}'
+    return final
 
 
 if __name__ == '__main__':

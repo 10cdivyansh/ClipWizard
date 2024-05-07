@@ -15,7 +15,8 @@ from wrapper.cricket import CricketApi
 from util import (
     create_preview_with_branding, 
     create_clip_with_branding, 
-    is_confirmed_highlight
+    is_confirmed_highlight,
+    get_share_text
 )
 
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
@@ -115,6 +116,7 @@ def worker3(
         clip_path = Path(clip_path)
         preview_path = Path(preview_path)
         # print(clip_path.name)
+        comment = ''
         for _, timeline in timelines:
             if timeline['key'] in confirmed_timelines:
                 # if a highlight for this timeline is already uploaded, go to next clip
@@ -126,13 +128,14 @@ def worker3(
                 logger.info(timeline)
                 logger.info('Confirmed '+str(clip_path.name))
                 confirmed_timelines.append(timeline['key'])
+                comment = timeline['comment']
                 break
         if not is_highlight:
             # not a highlight, carry on
             logger.info('Not a highlight: '+str(clip_path.name))
             continue
         # is highlight, add to upload_queue
-        upload_queue.put((str(clip_path), str(preview_path)))
+        upload_queue.put((str(clip_path), str(preview_path), comment))
     logger.info('Stopping highlight confirmation process...')
 
 
@@ -145,9 +148,9 @@ def worker4(
     clips_dir_path = Path(clips_dir.value.decode("utf-8"))
     while True:
         try:
-            clip_path, preview_path = upload_queue.get(timeout=config['stream']['recording']['recordingDuration']*3)
-        except queue.Empty:
-            break
+            clip_path, preview_path, comment = upload_queue.get()
+        # except queue.Empty:
+        #     break
         except TypeError:
             # match has ended, queue had element of NoneType
             break
@@ -160,10 +163,11 @@ def worker4(
             # upload original clips and pass brand_id as None
             preview_save_path = preview_path.with_suffix('.webp')
             create_preview_with_branding(preview_path, None, preview_save_path)
+            shareText = get_share_text(config, comment)
             payload = upload_obj.convert_to_payload(
                 clip_path=clip_path,
                 preview_path=preview_save_path,
-                share_text=config['upload']['shareText'],
+                share_text=shareText,
                 brand_campaign_id=None,
                 category_id=config['upload']['categoryId'],
                 tags=tags,
