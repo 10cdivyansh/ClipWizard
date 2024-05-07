@@ -54,7 +54,7 @@ api:
 upload:
   categoryId: 21 # 32 for stage
   campaignIds:
-  shareText: "Download now: https://bobble.in/IPLscorebar"
+  shareText: "To enjoy unlimited cricket match highlights on the top your keyboard, download bobble now: https://bobble.in/IPLscorebar"
   isTrending: true
   aspectRatio: 0.5625
   flag: true
