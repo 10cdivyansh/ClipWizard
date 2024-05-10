@@ -1,4 +1,4 @@
-matchKey: 'a-rz--cricket--s51772569448658665518'
+matchKey: 'a-rz--cricket--ga1772569453364674610'
 projectDir: 'C:\SimulatedD\Bobble\highlight-detection'
 rootDir: data
 stream:
@@ -8,11 +8,11 @@ stream:
     password: 3ITud3yzXGTATaxI
     timeout: 5
   recording:
-    sourceUrl: 'https://www.youtube.com/watch?v=2tdKmURRy3M'
+    sourceUrl: 'https://www.jiocinema.com/sports/cricket/punjab-kings-vs-royal-challengers-bengaluru/3963938'
     sceneName: highlight
     sourceName: jiocinema
     recordingDuration: 120
-    startEpoch: 1713621600
+    startEpoch: 1715263200
   settings:
     inputWidth: 1280
     inputHeight: 720
@@ -26,7 +26,7 @@ stream:
   transform:
     jiocinema:
       cropLeft: 185
-      cropRight: 180
+      cropRight: 185
       cropTop: 5
       cropBottom: 70
       boundsWidth: 1280
@@ -52,9 +52,11 @@ api:
   tokenFile: token.txt
   tokenDir: '.'
 upload:
-  categoryId: 21 # 32 for stage
+  categoryId: 21 
+  # cricket - 21(prod), 32(stage)
+  # football - 40(stage)
   campaignIds:
-  shareText: "To enjoy unlimited cricket match highlights on the top your keyboard, download bobble now: https://bobble.in/IPLscorebar"
+  shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble Now\nbobble.in/IPLscorebar"
   isTrending: true
   aspectRatio: 0.5625
   flag: true
