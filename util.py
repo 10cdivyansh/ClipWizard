@@ -279,12 +279,14 @@ def create_clip_with_branding(clip_path:Path, brand_id, save_path:Path):
 def extract_text_between_tags(text, tag):
     pattern = f"<{tag}>(.*?)</{tag}>"
     matches = re.findall(pattern, text)
-    return list(set(matches))[0].lower().replace('!', '')
+    event = list(set(matches))[0].upper().replace('!', '')
+    players = text.split(':')[0]
+    return players, event
 
 def get_share_text(config, comment):
     sharetext = config['upload']['shareText']
-    event_comment = extract_text_between_tags(comment, 'b')
-    final = f'*{event_comment}!*\n{sharetext}'
+    players_comment, event_comment = extract_text_between_tags(comment, 'b')
+    final = f'{players_comment}, *{event_comment}!* \n\n{sharetext}'
     return final
 
 
