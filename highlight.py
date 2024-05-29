@@ -420,8 +420,8 @@ class Video2Highlight:
             self.get_preview_from_video_ffmpeg(
                 input_filepath=filepath,
                 output_filepath=preview_filepath,
-                start_sec=0,
-                end_sec=5,
+                start_sec=3,
+                end_sec=8,
                 resolution=preview_resolution
             )
             logger.info(f'Generated highlight preview {preview_filepath.name}')
