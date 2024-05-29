@@ -28,11 +28,12 @@ def worker1(
     )
     # print(pause_flag.value)
     # curr_timestamp = int(datetime.now().timestamp())
-    # while True:
-    for _ in range(1):
+    while True:
+    # for _ in range(1):
         # if curr_timestamp < start_timestamp:
         #     # match not started
         #     continue
+        # time.sleep(50)
         if run_flag.value and pause_flag.value:
             logger.info('Recording paused...')
             continue
