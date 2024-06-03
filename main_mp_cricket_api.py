@@ -18,6 +18,10 @@ from util import (
     is_confirmed_highlight,
     get_share_text
 )
+from concat import (
+    apply_overlay_to_clip,
+    apply_overlay_to_preview
+)
 
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -163,7 +167,12 @@ def worker4(
             # upload original clips and pass brand_id as None
             preview_save_path = preview_path.with_suffix('.webp')
             create_preview_with_branding(preview_path, None, preview_save_path)
-            shareText = get_share_text(config, comment)
+            shareText, event = get_share_text(config, comment)
+            event = event.lower()
+            if config['overlay']['flag']:
+                # add overlay to preview and clip
+                preview_save_path = apply_overlay_to_preview(preview_save_path, event)
+                clip_path = apply_overlay_to_clip(clip_path, event)
             payload = upload_obj.convert_to_payload(
                 clip_path=clip_path,
                 preview_path=preview_save_path,
@@ -189,21 +198,27 @@ def worker4(
                 clip_save_path = clips_dir / clip_path.name
                 create_preview_with_branding(preview_path, brand_id, preview_save_path)
                 create_clip_with_branding(clip_path, brand_id, clip_save_path)
+                shareText, event = get_share_text(config, comment)
+                event = event.lower()
+                if config['overlay']['flag']:
+                    # add overlay to preview and clip
+                    preview_save_path = apply_overlay_to_preview(preview_save_path, event)
+                    clip_save_path = apply_overlay_to_clip(clip_save_path, event)
                 # create payload
-                # payload = upload_obj.convert_to_payload(
-                #     clip_path=clip_save_path,
-                #     preview_path=preview_save_path,
-                #     share_text=config['upload']['shareText'],
-                #     brand_campaign_id=brand_id,
-                #     category_id=config['upload']['categoryId'],
-                #     tags=tags,
-                #     aspect_ratio=config['upload']['aspectRatio']
-                # )
-                # content_id, status = upload_obj.upload_to_bucket(payload)
-                # if not status:
-                #     logger.info(f'Could not upload content: {payload["filename"]}')
-                # else:
-                #     logger.info(f'Uploaded successfully with content id: {content_id}')
+                payload = upload_obj.convert_to_payload(
+                    clip_path=clip_save_path,
+                    preview_path=preview_save_path,
+                    share_text=shareText,
+                    brand_campaign_id=brand_id,
+                    category_id=config['upload']['categoryId'],
+                    tags=tags,
+                    aspect_ratio=config['upload']['aspectRatio']
+                )
+                content_id, status = upload_obj.upload_to_bucket(payload)
+                if not status:
+                    logger.info(f'Could not upload content: {payload["filename"]}')
+                else:
+                    logger.info(f'Uploaded successfully with content id: {content_id}')
     logger.info('Stopping highlight upload process...')
     # payload['content_id'] = content_id
     # write payload to csv file (without b64 and bearer auth)
