@@ -1,4 +1,5 @@
-from moviepy.editor import VideoFileClip, concatenate_videoclips
+from moviepy.editor import VideoFileClip, concatenate_videoclips, clips_array
+from moviepy.video.fx.all import crop
 from PIL import Image, ImageSequence
 from datetime import datetime
 from pathlib import Path
@@ -287,8 +288,51 @@ def get_share_text(config, comment):
     sharetext = config['upload']['shareText']
     players_comment, event_comment = extract_text_between_tags(comment, 'b')
     final = f'{players_comment}, *{event_comment}!* \n\n{sharetext}'
-    return final
+    return final, event_comment
 
+def center_crop(clip, width, height):
+    (w, h) = clip.size
+    crop_width = int(h * (9/16))
+    x1 = (w - crop_width) // 2
+    x2 = x1 + crop_width
+    y1, y2 = 0, h
+    cropped_clip = crop(clip, x1=x1, y1=y1, x2=x2, y2=y2)
+    cropped_clip = cropped_clip.resize((width, height))
+    return cropped_clip
+
+def add_reaction_to_highlight(video_path1, video_path2, output_path, video2_volume=0.1, aspect_ratio='7:3'):
+    # Load the video clips
+    video1 = VideoFileClip(video_path1)
+    video2 = VideoFileClip(video_path2)
+
+    # Extract the audio from video1
+    # audio_video1 = video1.audio
+
+    # Resize the videos to fit the dimensions
+    video1_resized = video1.resize((1082, 974))
+    video2_resized = video2.resize((1082, 650))
+
+    # Calculate the duration of each video
+    duration_video1 = video1.duration
+    duration_video2 = video2.duration
+
+    num_repeats = int(duration_video1 / duration_video2) + 1
+
+    # Repeat video2 as necessary
+    repeated_video2 = concatenate_videoclips([video2_resized] * num_repeats)
+
+    # Trim the repeated video2 to match the duration of video1
+    repeated_video2 = repeated_video2.subclip(0, duration_video1)
+
+    # Adjust the volume of repeated video2
+    repeated_video2 = repeated_video2.volumex(video2_volume)
+    test=clips_array([[video1_resized],[repeated_video2]])
+
+    # # Concatenate the resized videos vertically
+    # final_clip = concatenate_videoclips([video1_resized, video2_resized])
+
+    # Write the final clip to a file
+    test.write_videofile(output_path, fps=24)
 
 if __name__ == '__main__':
     preview_path = Path('data\\a-rz--cricket--CX1761250034177011757-test\highlights\\a-rz--cricket--CX1761250034177011757-test\preview\\1712746478-1712746493.mp4')
