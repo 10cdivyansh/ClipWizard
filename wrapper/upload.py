@@ -8,7 +8,7 @@
 from dotenv import load_dotenv
 from datetime import datetime
 from pathlib import Path
-from pprint import pprint
+# from pprint import pprint
 import requests
 # import curlify
 # import json
@@ -18,13 +18,8 @@ import os
 class UploadWrapper:
     def __init__(self) -> None:
         load_dotenv()
-        self.upload_url = 'https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent'
-        self.header = {
-            "Authority": "internal-dashboard-api.bobbleapp.me",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-            "Authorization": f"Bearer {os.environ['BEARER'].strip()}",
-            "Content-Type": "application/json"
-        }
+        self.bobble_upload_url = 'https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent'
+        self.mint_upload_url = 'https://internal-api.mintkeyboard.net/v4/internal/suggestionDrawerContent'
         # print(self.header)
         self.session = UploadWrapper.get_session()
         # self.session.headers = self.header
@@ -56,7 +51,9 @@ class UploadWrapper:
         brand_campaign_id:int,
         category_id:int,
         tags:list[str],
-        aspect_ratio:float
+        aspect_ratio:float,
+        min_app_version:int=None,
+        enable_share_text:bool=None
     ):
         formatted_tags = [{"tags": tag} for tag in tags]
         image_base64 = UploadWrapper.convert_to_base64(preview_path)
@@ -75,26 +72,71 @@ class UploadWrapper:
             "tags": formatted_tags,
             "publishedAt": datetime.now().strftime("%Y-%m-%dT%H:%M:%SZ")
         }
+        if min_app_version:
+            payload['minAppVersion'] = min_app_version
+        if enable_share_text:
+            payload['enableShareText'] = enable_share_text
         return payload
 
-    def upload_to_bucket(self, payload):
+    def upload_to_bucket(self, payload):#, platform):
+        # assert platform in ['bobble', 'mint'], ValueError(f'Invalid platform found: {platform}')
+        # if platform == 'bobble':
+        header = {
+            "Authority": "internal-dashboard-api.bobbleapp.me",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+            "Authorization": f"Bearer {os.environ['BOBBLE_BEARER'].strip()}",
+            "Content-Type": "application/json"
+        }
         # requests post
-        response = self.session.post(
-            self.upload_url,
-            json=payload,
-            headers=self.header
-        ).json()
-        return response['message'].split()[-1], response['status']=='success'
+        try:
+            response = self.session.post(
+                self.bobble_upload_url,
+                json=payload,
+                headers=header
+            ).json()
+            # print(response.text)
+            # print(response.text, response.status_code)
+            return response['message'].split()[-1], response['status']=='success'
+        except:
+            return None, False
+    
+        # else:
+        #     header = {
+        #         "Authority": "internal-api.mintkeyboard.net", # stage
+        #         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+        #         "Authorization": f"Bearer {os.environ['MINT_BEARER'].strip()}",
+        #         "Content-Type": "application/json"
+        #     }
+        #     # requests post
+        #     # print(payload)
+        #     # with open('mint-payload.json', 'w') as f:
+        #     #     payload['imageFile'] = 'BASE64_Image'
+        #     #     payload['shareAssetFile'] = 'BASE64_Video'
+        #     #     json.dump(payload, f, indent=2)
+        #     # aaa
+        #     # extra payload param for mint
+        #     # payload['minAppVersion'] = 1
+        #     # payload['enableShareText'] = True
+        #     response = self.session.post(
+        #         self.mint_upload_url,
+        #         json=payload,
+        #         headers=header
+        #     ).json()
+        #     print(response)
+        #     try:
+        #         return '', response['status']=='success'
+        #     except:
+        #         return 'Error in upload', False
     
 
 
 if __name__ == '__main__':
     import yaml
-    with open('config-test.yaml') as f:
+    with open('config.yaml') as f:
         config = yaml.safe_load(f)
     print(config)
-    clip_path = Path('data\\a-rz--cricket--RD1772569428203044891\highlights\\a-rz--cricket--RD1772569428203044891\clips\\1713624081-1713624096.mp4')
-    preview_path = Path('data\\a-rz--cricket--RD1772569428203044891\highlights\\a-rz--cricket--RD1772569428203044891\preview\\1713624081-1713624096.webp')
+    api = UploadWrapper()
+    # platform = 'mint'
     share_text = config['upload']['shareText']
     category_id = config['upload']['categoryId']
     tags = ['sports_a-rz--cricket--RD1772569428203044891'] # sports_<MATCH_KEY>
@@ -102,8 +144,21 @@ if __name__ == '__main__':
         tags.append('trending')
     brand_campaign_id = None
     aspect_ratio = config['upload']['aspectRatio']
+    # minAppVersion = int(config['upload']['minAppVersion'])
+    # enableShareText = config['upload']['enableShareText']
 
-    api = UploadWrapper()
+    preview_dir = Path('data\\a-rz--cricket--Dz1772569445567463467\highlights\\a-rz--cricket--Dz1772569445567463467\preview')
+    clips_dir = Path('data\\a-rz--cricket--Dz1772569445567463467\highlights\\a-rz--cricket--Dz1772569445567463467\clips')
+    preview_paths = preview_dir.rglob('*.webp')
+
+    # for preview_path in preview_paths:
+        # if preview_path.name == '1713621684-1713621700.webp':
+        #     continue
+    clip_path = Path('C:\SimulatedD\Bobble\highlight-detection\data\\1675476374334345249\highlights\\1675476374334345249\clips\\1715956188-1715956223.mp4')
+    preview_path = Path('C:\SimulatedD\Bobble\highlight-detection\data\\1675476374334345249\highlights\\1675476374334345249\preview\\1715956188-1715956223.webp')
+    # clip_path = clips_dir / preview_path.with_suffix('.mp4').name
+    # print(preview_path, clip_path)
+    # break
     payload = api.convert_to_payload(
         clip_path,
         preview_path,
@@ -111,10 +166,13 @@ if __name__ == '__main__':
         brand_campaign_id,
         category_id,
         tags,
-        aspect_ratio=aspect_ratio
+        aspect_ratio=aspect_ratio,
+        # min_app_version=minAppVersion,
+        # enable_share_text=enableShareText
     )
     response, flag = api.upload_to_bucket(payload)
     # with open('response/curl-request-upload.sh', 'w') as f:
     #     f.write(curlify.to_curl(response.request))
-    print(flag)
+    # print(preview_path.stem, flag)
+    # print(response.text, response.status_code)
     # UploadWrapper.convert_to_base64(Path)
