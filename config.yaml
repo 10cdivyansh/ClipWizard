@@ -8,9 +8,9 @@ stream:
     password: 3ITud3yzXGTATaxI
     timeout: 5
   recording:
-    sourceUrl: 'https://www.jiocinema.com/sports/cricket/punjab-kings-vs-royal-challengers-bengaluru/3963938'
+    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/usa-vs-can-top-knocks-ft-jones/1271317508/watch'
     sceneName: highlight
-    sourceName: jiocinema
+    sourceName: source
     recordingDuration: 120
     startEpoch: 1715263200
   settings:
@@ -40,6 +40,14 @@ stream:
       boundsWidth: 1280
       boundsHeight: 720
       boundsType: OBS_BOUNDS_SCALE_TO_WIDTH
+    hotstar:
+      cropLeft: 0
+      cropRight: 0
+      cropTop: 0
+      cropBottom: 0
+      boundsWidth: 1280
+      boundsHeight: 720
+      boundsType: OBS_BOUNDS_SCALE_TO_WIDTH
 highlight:
   thresholdMultiplier: 100
   clipWidth: 1082
@@ -53,10 +61,21 @@ api:
   tokenDir: '.'
 upload:
   categoryId: 21 
-  # cricket - 21(prod), 32(stage)
-  # football - 40(stage)
+  # bobble: 
+    # cricket - 21(prod), 32(stage)
+    # football- 40(stage)
+  # mint:
+    # football - 19
   campaignIds:
   shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble Now\nbobble.in/IPLscorebar"
   isTrending: true
   aspectRatio: 0.5625
   flag: true
+  reactionsMeme:
+    flag: False
+    ratio: "7:3" # highlight:reaction height
+    sound: 0 # 0 = only highlight sound, 1 = only meme sound
+    format: 'crop' # choose b/w ['crop', 'pad']
+  overlay:
+    flag: true
+
