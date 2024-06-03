@@ -90,22 +90,22 @@ class Streamer:
         self.client.set_input_settings(self.source_name, input_settings, False)
         source_id = self.client.get_scene_item_id(self.scene_name, self.source_name).scene_item_id
         transform = self.client.get_scene_item_transform(self.scene_name, source_id)
+        key = None
         if 'youtu.be' in self.url or 'youtube' in self.url:
-            transform.scene_item_transform['cropLeft'] = self.config['stream']['transform']['youtube']['cropLeft']
-            transform.scene_item_transform['cropRight'] = self.config['stream']['transform']['youtube']['cropRight']
-            transform.scene_item_transform['cropTop'] = self.config['stream']['transform']['youtube']['cropTop']
-            transform.scene_item_transform['cropBottom'] = self.config['stream']['transform']['youtube']['cropBottom']
-            transform.scene_item_transform['boundsWidth'] = self.config['stream']['transform']['youtube']['boundsWidth']
-            transform.scene_item_transform['boundsHeight'] = self.config['stream']['transform']['youtube']['boundsHeight']
-            transform.scene_item_transform['boundsType'] = self.config['stream']['transform']['youtube']['boundsType']
+            key = 'youtube'
         elif 'jiocinema' in self.url:
-            transform.scene_item_transform['cropLeft'] = self.config['stream']['transform']['jiocinema']['cropLeft']
-            transform.scene_item_transform['cropRight'] = self.config['stream']['transform']['jiocinema']['cropRight']
-            transform.scene_item_transform['cropTop'] = self.config['stream']['transform']['jiocinema']['cropTop']
-            transform.scene_item_transform['cropBottom'] = self.config['stream']['transform']['jiocinema']['cropBottom']
-            transform.scene_item_transform['boundsWidth'] = self.config['stream']['transform']['jiocinema']['boundsWidth']
-            transform.scene_item_transform['boundsHeight'] = self.config['stream']['transform']['jiocinema']['boundsHeight']
-            transform.scene_item_transform['boundsType'] = self.config['stream']['transform']['jiocinema']['boundsType']
+            key = 'jiocinema'
+        elif 'hotstar' in self.url:
+            key = 'hotstar'
+        if not key:
+            raise ValueError(f'Invalid source provided: {self.url}')
+        transform.scene_item_transform['cropLeft'] = self.config['stream']['transform'][key]['cropLeft']
+        transform.scene_item_transform['cropRight'] = self.config['stream']['transform'][key]['cropRight']
+        transform.scene_item_transform['cropTop'] = self.config['stream']['transform'][key]['cropTop']
+        transform.scene_item_transform['cropBottom'] = self.config['stream']['transform'][key]['cropBottom']
+        transform.scene_item_transform['boundsWidth'] = self.config['stream']['transform'][key]['boundsWidth']
+        transform.scene_item_transform['boundsHeight'] = self.config['stream']['transform'][key]['boundsHeight']
+        transform.scene_item_transform['boundsType'] = self.config['stream']['transform'][key]['boundsType']
         self.client.set_current_program_scene(self.scene_name)
         self.client.set_scene_item_transform(self.scene_name, source_id, transform.scene_item_transform)
 
@@ -130,7 +130,7 @@ class Streamer:
 
 if __name__ == '__main__':
     import yaml
-    with open('config-test.yaml') as f:
+    with open('config.yaml') as f:
         config = yaml.safe_load(f)
     print(config)
     # port = 4455
@@ -150,7 +150,7 @@ if __name__ == '__main__':
     # print('stop')
     stream_obj = Streamer(
         config=config,
-        recordings_dir='data\\a-rz--cricket--CX1761250034177011757-test\\recordings'
+        recordings_dir='data\\test\\recordings'
     )
     for _ in range(5):
         filepath = stream_obj.record()
