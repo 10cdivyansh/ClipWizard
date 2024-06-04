@@ -169,7 +169,7 @@ def worker4(
             create_preview_with_branding(preview_path, None, preview_save_path)
             shareText, event = get_share_text(config, comment)
             event = event.lower()
-            if config['overlay']['flag']:
+            if config['upload']['overlay']['flag']:
                 # add overlay to preview and clip
                 preview_save_path = apply_overlay_to_preview(preview_save_path, event)
                 clip_path = apply_overlay_to_clip(clip_path, event)
@@ -200,7 +200,7 @@ def worker4(
                 create_clip_with_branding(clip_path, brand_id, clip_save_path)
                 shareText, event = get_share_text(config, comment)
                 event = event.lower()
-                if config['overlay']['flag']:
+                if config['upload']['overlay']['flag']:
                     # add overlay to preview and clip
                     preview_save_path = apply_overlay_to_preview(preview_save_path, event)
                     clip_save_path = apply_overlay_to_clip(clip_save_path, event)
