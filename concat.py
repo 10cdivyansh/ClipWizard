@@ -171,7 +171,7 @@ def apply_overlay_to_clip(file_path, event_type, add_to='last'):
     new_save_path = str(Path(file_path).with_name(os.path.basename(file_path).replace('.mp4', f'-{event_type}-withaudio.mp4')))
     video_stream = ffmpeg.input(save_path)
     ffmpeg.concat(video_stream, audio_stream, v=1, a=1).output(new_save_path, vcodec='mpeg4', acodec='aac').run(quiet=True)
-    return new_save_path
+    return Path(new_save_path)
 
 def apply_overlay_to_preview(file_path, event_type, add_to='last', max_size_kb=400):
     assert add_to in ['first', 'last']
@@ -228,7 +228,7 @@ def apply_overlay_to_preview(file_path, event_type, add_to='last', max_size_kb=4
         quality -= 10
         if quality == 0:
             quality = 80
-    return save_path
+    return Path(save_path)
 
 
 
