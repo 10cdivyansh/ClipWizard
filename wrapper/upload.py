@@ -16,10 +16,11 @@ import base64
 import os
 
 class UploadWrapper:
-    def __init__(self) -> None:
+    def __init__(self, config) -> None:
         load_dotenv()
-        self.bobble_upload_url = 'https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent'
-        self.mint_upload_url = 'https://internal-api.mintkeyboard.net/v4/internal/suggestionDrawerContent'
+        self.config = config
+        self.bobble_upload_url = self.config['upload']['bobble']['endpoint']
+        self.mint_upload_url = self.config['upload']['mint']['endpoint']
         # print(self.header)
         self.session = UploadWrapper.get_session()
         # self.session.headers = self.header
@@ -78,55 +79,46 @@ class UploadWrapper:
             payload['enableShareText'] = enable_share_text
         return payload
 
-    def upload_to_bucket(self, payload):#, platform):
-        # assert platform in ['bobble', 'mint'], ValueError(f'Invalid platform found: {platform}')
-        # if platform == 'bobble':
-        header = {
-            "Authority": "internal-dashboard-api.bobbleapp.me",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-            "Authorization": f"Bearer {os.environ['BOBBLE_BEARER'].strip()}",
-            "Content-Type": "application/json"
-        }
-        # requests post
-        try:
+    def upload_to_bucket(self, payload, platform):
+        assert platform in ['bobble', 'mint'], ValueError(f'Invalid platform found: {platform}')
+        if platform == 'bobble':
+            header = {
+                "Authority": self.config['upload']['bobble']['authHeader'],
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+                "Authorization": f"Bearer {os.environ['BOBBLE_BEARER'].strip()}",
+                "Content-Type": "application/json"
+            }
+            # requests post
+            try:
+                response = self.session.post(
+                    self.bobble_upload_url,
+                    json=payload,
+                    headers=header
+                ).json()
+                # print(response.text)
+                # print(response.text, response.status_code)
+                return response['message'].split()[-1], response['status']=='success'
+            except:
+                return None, False
+        else:
+            header = {
+                "Authority": self.config['upload']['mint']['authHeader'],
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+                "Authorization": f"Bearer {os.environ['MINT_BEARER'].strip()}",
+                "Content-Type": "application/json"
+            }
+            # requests post
+            # print(payload)
             response = self.session.post(
-                self.bobble_upload_url,
+                self.mint_upload_url,
                 json=payload,
                 headers=header
             ).json()
-            # print(response.text)
-            # print(response.text, response.status_code)
-            return response['message'].split()[-1], response['status']=='success'
-        except:
-            return None, False
-    
-        # else:
-        #     header = {
-        #         "Authority": "internal-api.mintkeyboard.net", # stage
-        #         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        #         "Authorization": f"Bearer {os.environ['MINT_BEARER'].strip()}",
-        #         "Content-Type": "application/json"
-        #     }
-        #     # requests post
-        #     # print(payload)
-        #     # with open('mint-payload.json', 'w') as f:
-        #     #     payload['imageFile'] = 'BASE64_Image'
-        #     #     payload['shareAssetFile'] = 'BASE64_Video'
-        #     #     json.dump(payload, f, indent=2)
-        #     # aaa
-        #     # extra payload param for mint
-        #     # payload['minAppVersion'] = 1
-        #     # payload['enableShareText'] = True
-        #     response = self.session.post(
-        #         self.mint_upload_url,
-        #         json=payload,
-        #         headers=header
-        #     ).json()
-        #     print(response)
-        #     try:
-        #         return '', response['status']=='success'
-        #     except:
-        #         return 'Error in upload', False
+            # print(response)
+            try:
+                return '', response['status']=='success'
+            except:
+                return 'Error in upload', False
     
 
 
