@@ -172,7 +172,10 @@ class CricketApi(BaseGameApi):
                 if save and response != prev_response:
                     CricketApi.write_json_to_file(response, save_path)
                     prev_response = response
-                timelines = list(response['data']['play']['related_balls'].items())
+                try:
+                    timelines = list(response['data']['play']['related_balls'].items())
+                except:
+                    return [], status_code, None
                 match_status = response['data']['status'] != 'completed' # true if ongoing, false if completed
                 return timelines, status_code, match_status
             else:
