@@ -77,7 +77,10 @@ def worker2(
     while run_flag.value:
         filepath = process_queue.get()
         logger.info('Processing: ' + str(filepath))
+        # start = time.time()
         paths = highlight_obj.create_highlights_from_video(Path(filepath), write_metadata=True)
+        # end = time.time()
+        # logger.info(f'******** Time taken for generating highlights: {end-start} seconds ********')
         # print(clips_dir, clips_dir.with_stem('preview'))
         # clips_dir = Path(clips_dir.value.decode('utf-8')) / str(match_key) / 'clips'
         # paths = [
@@ -111,7 +114,7 @@ def worker3(
         time.sleep(10)
         timelines, status_code, match_status = api_obj.get_live_match_feed(save=True)
         # match_status is true if ongoing, false if completed
-        if not match_status:
+        if match_status==False:
             run_flag.value = False
             logger.info('Match has ended, stopping...')
             upload_queue.put(None)
@@ -148,7 +151,7 @@ def worker4(
         upload_queue,
         clips_dir: multiprocessing.Array
     ):
-    upload_obj = UploadWrapper()
+    upload_obj = UploadWrapper(config=config)
     clips_dir_path = Path(clips_dir.value.decode("utf-8"))
     while True:
         try:
@@ -160,65 +163,122 @@ def worker4(
             break
         clip_path = Path(clip_path)
         preview_path = Path(preview_path)
-        tags = [f"sports_{config['matchKey']}"]
-        if config['upload']['isTrending']:
-            tags.append('trending')
         if not config['upload']['campaignIds'] or len(config['upload']['campaignIds']) < 0:
             # upload original clips and pass brand_id as None
             preview_save_path = preview_path.with_suffix('.webp')
+            # start = time.time()
             create_preview_with_branding(preview_path, None, preview_save_path)
-            shareText, event = get_share_text(config, comment)
-            event = event.lower()
             if config['upload']['overlay']['flag']:
                 # add overlay to preview and clip
+                shareText, event = get_share_text(config, comment, 'bobble')
+                event = event.lower()
+                if event == 'bowled':
+                    event = 'wicket'
                 preview_save_path = apply_overlay_to_preview(preview_save_path, event)
                 clip_path = apply_overlay_to_clip(clip_path, event)
-            payload = upload_obj.convert_to_payload(
-                clip_path=clip_path,
-                preview_path=preview_save_path,
-                share_text=shareText,
-                brand_campaign_id=None,
-                category_id=config['upload']['categoryId'],
-                tags=tags,
-                aspect_ratio=config['upload']['aspectRatio']
-            )
-            content_id, status = upload_obj.upload_to_bucket(payload)
-            if not status:
-                logger.info(f'Could not upload content: {clip_path.stem}')
-            else:
-                logger.info(f'Uploaded successfully with content id: {content_id}')
+            # end = time.time()
+            # logger.info(f'******** Time taken for post processing: {end-start} seconds ********')
+            if config['upload']['bobble']['flag']:
+                # start = time.time()
+                tags = [f"sports_{config['matchKey']}"]
+                if config['upload']['bobble']['isTrending']:
+                    tags.append('trending')
+                shareText, event = get_share_text(config, comment, 'bobble')
+                event = event.lower()
+                payload = upload_obj.convert_to_payload(
+                    clip_path=clip_path,
+                    preview_path=preview_save_path,
+                    share_text=shareText,
+                    brand_campaign_id=None,
+                    category_id=config['upload']['bobble']['categoryId'],
+                    tags=tags,
+                    aspect_ratio=config['upload']['bobble']['aspectRatio']
+                )
+                content_id, status = upload_obj.upload_to_bucket(payload, 'bobble')
+                if not status:
+                    logger.info(f'Could not upload content to bobble: {clip_path.stem}')
+                else:
+                    logger.info(f'Uploaded successfully to bobble with content id: {content_id}')
+                # end = time.time()
+                # logger.info(f'******** Time taken for uploading to bobble: {end-start} seconds ********')
+            if config['upload']['mint']['flag']:
+                # start = time.time()
+                tags = [f"sports_{config['matchKey']}"]
+                if config['upload']['mint']['isTrending']:
+                    tags.append('trending')
+                shareText, event = get_share_text(config, comment, 'mint')
+                event = event.lower()
+                payload = upload_obj.convert_to_payload(
+                    clip_path=clip_path,
+                    preview_path=preview_save_path,
+                    share_text=shareText,
+                    brand_campaign_id=None,
+                    category_id=config['upload']['mint']['categoryId'],
+                    tags=tags,
+                    aspect_ratio=config['upload']['mint']['aspectRatio'],
+                    min_app_version=config['upload']['mint']['minAppVersion'],
+                    enable_share_text=config['upload']['mint']['enableShareText']
+                )
+                content_id, status = upload_obj.upload_to_bucket(payload, 'mint')
+                if not status:
+                    logger.info(f'Could not upload content to mint: {clip_path.stem}')
+                else:
+                    logger.info(f'Uploaded successfully to mint with content id: {content_id}')
+                # end = time.time()
+                # logger.info(f'******** Time taken for uploading to mint: {end-start} seconds ********')
         else:
             for brand_id in config['upload']['campaignIds']:
                 save_dir: Path = clips_dir_path / str(config['matchKey']) / 'branding' / f'id_{brand_id}'
                 preview_dir = save_dir / 'preview'
-                clips_dir = save_dir/ 'clips'
+                clips_dir = save_dir / 'clips'
                 preview_dir.mkdir(parents=True, exist_ok=True)
                 clips_dir.mkdir(parents=True, exist_ok=True)
                 preview_save_path = preview_dir / preview_path.name.replace('.mp4', '.webp')
                 clip_save_path = clips_dir / clip_path.name
                 create_preview_with_branding(preview_path, brand_id, preview_save_path)
                 create_clip_with_branding(clip_path, brand_id, clip_save_path)
-                shareText, event = get_share_text(config, comment)
-                event = event.lower()
-                if config['upload']['overlay']['flag']:
-                    # add overlay to preview and clip
-                    preview_save_path = apply_overlay_to_preview(preview_save_path, event)
-                    clip_save_path = apply_overlay_to_clip(clip_save_path, event)
-                # create payload
-                payload = upload_obj.convert_to_payload(
-                    clip_path=clip_save_path,
-                    preview_path=preview_save_path,
-                    share_text=shareText,
-                    brand_campaign_id=brand_id,
-                    category_id=config['upload']['categoryId'],
-                    tags=tags,
-                    aspect_ratio=config['upload']['aspectRatio']
-                )
-                content_id, status = upload_obj.upload_to_bucket(payload)
-                if not status:
-                    logger.info(f'Could not upload content: {payload["filename"]}')
-                else:
-                    logger.info(f'Uploaded successfully with content id: {content_id}')
+                if config['upload']['bobble']['flag']:
+                    tags = [f"sports_{config['matchKey']}"]
+                    if config['upload']['bobble']['isTrending']:
+                        tags.append('trending')
+                    shareText, event = get_share_text(config, comment, 'bobble')
+                    event = event.lower()
+                    payload = upload_obj.convert_to_payload(
+                        clip_path=clip_save_path,
+                        preview_path=preview_save_path,
+                        share_text=shareText,
+                        brand_campaign_id=None,
+                        category_id=config['upload']['categoryId'],
+                        tags=tags,
+                        aspect_ratio=config['upload']['aspectRatio']
+                    )
+                    content_id, status = upload_obj.upload_to_bucket(payload, 'bobble')
+                    if not status:
+                        logger.info(f'Could not upload content: {clip_path.stem}')
+                    else:
+                        logger.info(f'Uploaded successfully with content id: {content_id}')
+                if config['upload']['mint']['flag']:
+                    tags = [f"sports_{config['matchKey']}"]
+                    if config['upload']['mint']['isTrending']:
+                        tags.append('trending')
+                    shareText, event = get_share_text(config, comment, 'mint')
+                    event = event.lower()
+                    payload = upload_obj.convert_to_payload(
+                        clip_path=clip_save_path,
+                        preview_path=preview_save_path,
+                        share_text=shareText,
+                        brand_campaign_id=None,
+                        category_id=config['upload']['categoryId'],
+                        tags=tags,
+                        aspect_ratio=config['upload']['aspectRatio'],
+                        min_app_version=config['upload']['mint']['minAppVersion'],
+                        enable_share_text=config['upload']['mint']['enableShareText']
+                    )
+                    content_id, status = upload_obj.upload_to_bucket(payload, 'mint')
+                    if not status:
+                        logger.info(f'Could not upload content: {clip_path.stem}')
+                    else:
+                        logger.info(f'Uploaded successfully with content id: {content_id}')
     logger.info('Stopping highlight upload process...')
     # payload['content_id'] = content_id
     # write payload to csv file (without b64 and bearer auth)
@@ -233,8 +293,8 @@ if __name__ == "__main__":
     MATCH_KEY = CONFIG['matchKey'] # dummy
     START_EPOCH = CONFIG['stream']['recording']['startEpoch']
     DURATION = CONFIG['stream']['recording']['recordingDuration']
-    CATEGORY_ID = CONFIG['upload']['categoryId']
-    SHARE_TEXT = CONFIG['upload']['shareText']
+    # CATEGORY_ID = CONFIG['upload']['categoryId']
+    # SHARE_TEXT = CONFIG['upload']['shareText']
     URL = CONFIG['stream']['recording']['sourceUrl']
     SCENE_NAME = CONFIG['stream']['recording']['sceneName']
     SOURCE_NAME = CONFIG['stream']['recording']['sourceName']
@@ -258,7 +318,7 @@ if __name__ == "__main__":
     p1 = multiprocessing.Process(target=worker1, args=(processing_queue, run_flag, pause_flag, RECORDINGS_DIR, CONFIG))
     p2 = multiprocessing.Process(target=worker2, args=(CONFIG, processing_queue, confirmation_queue, HIGHLIGHTS_DIR, run_flag))
     p3 = multiprocessing.Process(target=worker3, args=(CONFIG, HIGHLIGHTS_DIR, RESPONSE_SAVE_DIR, confirmation_queue, upload_queue, run_flag))
-    if CONFIG['upload']['flag']:
+    if CONFIG['upload']['bobble']['flag'] or CONFIG['upload']['mint']['flag']:
         logger.info('Upload flag set to True')
         p4 = multiprocessing.Process(target=worker4, args=(CONFIG, upload_queue, HIGHLIGHTS_DIR))
 
@@ -266,12 +326,12 @@ if __name__ == "__main__":
     p1.start()
     p2.start()
     p3.start()
-    if CONFIG['upload']['flag']:
+    if CONFIG['upload']['bobble']['flag'] or CONFIG['upload']['mint']['flag']:
         p4.start()
     
     # Join processes
     p1.join()
     p2.join()
     p3.join()
-    if CONFIG['upload']['flag']:
+    if CONFIG['upload']['bobble']['flag'] or CONFIG['upload']['mint']['flag']:
         p4.join()
