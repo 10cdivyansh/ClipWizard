@@ -284,8 +284,8 @@ def extract_text_between_tags(text, tag):
     players = text.split(':')[0]
     return players, event
 
-def get_share_text(config, comment):
-    sharetext = config['upload']['shareText']
+def get_share_text(config, comment, platform):
+    sharetext = config['upload'][platform]['shareText']
     players_comment, event_comment = extract_text_between_tags(comment, 'b')
     final = f'{players_comment}, *{event_comment}!* \n\n{sharetext}'
     return final, event_comment
