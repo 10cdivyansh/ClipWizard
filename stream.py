@@ -122,6 +122,9 @@ class Streamer:
         self.client.start_record()
         time.sleep(self.config['stream']['recording']['recordingDuration'] + 1)
         response = self.client.stop_record()
+        # refresh
+        if self.config['stream']['recording']['refreshAfterRecording']:
+            self.client.press_input_properties_button(self.source_name, 'refreshnocache')
         filepath = response.output_path
         time.sleep(1) # buffer
         return filepath
