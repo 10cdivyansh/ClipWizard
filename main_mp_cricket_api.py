@@ -172,10 +172,15 @@ def worker4(
                 # add overlay to preview and clip
                 shareText, event = get_share_text(config, comment, 'bobble')
                 event = event.lower()
-                if event == 'bowled':
+                if event == 'bowled' or event == 'lbw':
                     event = 'wicket'
-                preview_save_path = apply_overlay_to_preview(preview_save_path, event)
-                clip_path = apply_overlay_to_clip(clip_path, event)
+                preview_save_path = apply_overlay_to_preview(
+                    preview_save_path, 
+                    event, 
+                    top_text=f"{config['team1']} vs {config['team2']}",
+                    bottom_text=comment
+                )
+                clip_path = apply_overlay_to_clip(clip_path, event, text=comment)
             # end = time.time()
             # logger.info(f'******** Time taken for post processing: {end-start} seconds ********')
             if config['upload']['bobble']['flag']:
