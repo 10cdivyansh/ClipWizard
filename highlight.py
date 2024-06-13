@@ -394,7 +394,7 @@ class Video2Highlight:
         for (start, end, rmse), (unix_start, unix_end, _) in zip(final_timestamps, unix_final_timestamps):
             # print(start, end)
             # continue
-            filename=f"{recording_start_unix+start-offset}-{recording_start_unix+end+offset}.mp4"
+            filename=f"{recording_start_unix+start}-{recording_start_unix+end+offset}.mp4"
             filepath = video_dir / filename
             if os.path.exists(filepath):
                 os.remove(filepath)
@@ -409,8 +409,8 @@ class Video2Highlight:
             self.process_video_ffmpeg(
                 input_filepath=video_path,
                 output_filepath=filepath,
-                start_sec=start-3,
-                end_sec=end+3,
+                start_sec=start,
+                end_sec=end+offset,
                 center_crop=True
             )
             logger.info(f'Generated highlight {filepath.name}')
