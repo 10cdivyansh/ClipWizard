@@ -1,5 +1,5 @@
 services:
-  cricket:
+  cricket-ocr:
     build: .
     command: "python main_mp_cricket_api.py config.yaml"
     env_file:
