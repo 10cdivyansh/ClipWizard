@@ -42,18 +42,18 @@ def convert_unix_to_ist(unix_timestamp):
     ist_dt = dt.replace(tzinfo=pytz.utc).astimezone(ist)
     return ist_dt
 
-def isPriority_cricket(timeline):
+def isPriority_cricket(timeline, captured_event):
     # sixer
     if 'six' in PRIORITY_EVENTS['cricket']:
-        if timeline['batsman']['is_six']:
+        if timeline['batsman']['is_six'] and captured_event == 'six':
             return True
     # four
     if 'four' in PRIORITY_EVENTS['cricket']:
-        if timeline['batsman']['is_four']:
+        if timeline['batsman']['is_four'] and captured_event == 'four':
             return True
     # wicket
     if 'wicket' in PRIORITY_EVENTS['cricket']:
-        if timeline['bowler']['is_wicket']:
+        if timeline['bowler']['is_wicket'] and captured_event == 'wicket':
             return True
     return False
 
@@ -90,7 +90,7 @@ def get_confirmed_highlights(dir_path:Path, timeline:dict, sport:str):
             return path, static_path
     # return confirmed
         
-def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str, offset=5):
+def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str, captured_event:str, offset=5):
     assert sport in PRIORITY_EVENTS.keys(), f'Invalid sport provided: {sport}.'
     # confirmed = []
     if sport == 'football':
@@ -107,7 +107,7 @@ def is_confirmed_highlight(clip_path:Path, timeline:dict, sport:str, offset=5):
         key_to_use = 'updated_time'
         if not key_to_use in timeline or not timeline[key_to_use]:
             key_to_use = 'entry_time'
-        if not isPriority_cricket(timeline):
+        if not isPriority_cricket(timeline, captured_event):
             return None
         event_unix = int(timeline[key_to_use])
     name = clip_path.stem
