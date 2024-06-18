@@ -1,6 +1,7 @@
 from datetime import datetime
 import obsws_python as obs
 from pathlib import Path
+import subprocess
 import logging
 import time
 import glob
@@ -114,7 +115,7 @@ class Streamer:
         latest_file = max(files, key=os.path.getctime)
         return latest_file
 
-    def record(self, filename:str=None) -> str:
+    def record(self, filename:str=None, rerun=False) -> str:
         if filename:
             self.client.set_profile_parameter('Output', 'FilenameFormatting', filename.replace('.mp4', ''))
         else:
@@ -126,6 +127,26 @@ class Streamer:
         if self.config['stream']['recording']['refreshAfterRecording']:
             self.client.press_input_properties_button(self.source_name, 'refreshnocache')
         filepath = response.output_path
+        if rerun:
+            filepath = os.path.relpath(filepath.replace('\\', '/'), self.config['projectDir'].replace('\\', '/'))
+            new_filepath = filepath.replace('.mp4', '-rewrite.mp4')
+            # new_filepath = os.path.relpath(new_filepath.replace('\\', '/'), self.config['projectDir'].replace('\\', '/'))
+            command = [
+                'ffmpeg',
+                '-hide_banner',
+                '-loglevel',
+                'error',
+                '-i',
+                filepath,
+                '-c',
+                'copy',
+                new_filepath
+            ]
+            subprocess.run(command)
+            # os.remove(filepath)
+            # os.rename(new_filepath, filepath)
+            logger.info(f'Rewritten recording for: {os.path.basename(filepath)}')
+            filepath = new_filepath
         time.sleep(1) # buffer
         return filepath
 
