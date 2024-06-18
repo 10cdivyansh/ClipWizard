@@ -133,7 +133,7 @@ def apply_overlay_to_clip(file_path, event_type, add_to='last', text=None):
     # video_width, video_height, _ = video_frames[0].shape
     pbar = tqdm.tqdm(desc='Adding overlay to video...')
     font_path = r"assets/fonts/Roboto-Bold.ttf"
-    font = ImageFont.truetype(font_path, 60)
+    font = ImageFont.truetype(font_path, 100)
     while(cap.isOpened()): 
         ret, frame = cap.read()
         if not ret:
@@ -148,9 +148,13 @@ def apply_overlay_to_clip(file_path, event_type, add_to='last', text=None):
         if text:
             # text = text.replace('<b>', '').replace('</b>', '').replace(':', ',')
             text = text.split(':')[0]
-            org_x, org_y = int(frame.shape[1] * (7/10)) - 185, -210
+            player1, player2 = text.split(' to ')
+            player1 = player1.split()[-1]
+            player2 = player2.split()[-1]
+            final_text = f'{player1} to {player2}'
+            org_x, org_y = int(frame.shape[1] * (7/10)) - 225, -350
             # frame = cv2.putText(frame, text, (x, y), cv2.FONT_HERSHEY_DUPLEX, 2, color=(255, 255, 255))
-            wrapped_text = textwrap.wrap(text, width=20)
+            wrapped_text = textwrap.wrap(final_text, width=15)
             # print(wrapped_text)
             frame_pil = Image.fromarray(frame)
             draw_dummy = ImageDraw.Draw(frame_pil)
@@ -159,7 +163,7 @@ def apply_overlay_to_clip(file_path, event_type, add_to='last', text=None):
                 gap = textsize[1] + 10
                 y = org_x + int((frame.shape[0] + textsize[1]) / 2) + i * gap
                 if i > 0:
-                    y += 25
+                    y += 50
                 x = org_y + int((frame.shape[1] - textsize[0]) / 2)
                 # frame = cv2.putText(
                 #     frame, line, (x, y), cv2.FONT_HERSHEY_DUPLEX,
@@ -258,12 +262,12 @@ def apply_overlay_to_preview(file_path, event_type, add_to='last', max_size_kb=4
     if bottom_text or top_text:
         font_path = r"assets/fonts/Roboto-Bold.ttf"
         top_font = ImageFont.truetype(font_path, 40, encoding='unic')
-        bottom_font = ImageFont.truetype(font_path, 30, encoding='unic')
+        bottom_font = ImageFont.truetype(font_path, 40, encoding='unic')
         # flag_font_path = 'assets/fonts/NotoColorEmoji-Regular.ttf'
         # flag_font = ImageFont.truetype(flag_font_path, 40, encoding='unic')
         if top_text:
             # teamA vs teamB
-            x, y = 10, 10
+            x, y = 100, 10
             transparency = .25  # Degree of transparency, 0-100%
             opacity = int(255 * transparency)
             for i in range(len(final_frames)):
@@ -273,9 +277,13 @@ def apply_overlay_to_preview(file_path, event_type, add_to='last', max_size_kb=4
                 # final_frames[i].save('frame.png')
         if bottom_text:
             text = bottom_text.split(':')[0]
+            player1, player2 = text.split(' to ')
+            player1 = player1.split()[-1]
+            player2 = player2.split()[-1]
+            final_text = f'{player1} to {player2}'
             for i in range(len(final_frames)):
-                org_x, org_y = int(final_frames[i].size[1] * (7/10)) - 270, 50
-                wrapped_text = textwrap.wrap(text, width=20)
+                org_x, org_y = int(final_frames[i].size[1] * (7/10)) - 280, -170
+                wrapped_text = textwrap.wrap(final_text, width=10)
                 # print(wrapped_text)
                 draw_dummy = ImageDraw.Draw(final_frames[i])
                 for i, line in enumerate(wrapped_text):
@@ -284,8 +292,8 @@ def apply_overlay_to_preview(file_path, event_type, add_to='last', max_size_kb=4
                     y = org_x + int((frame.shape[0] + textsize[1]) / 2) + i * gap
                     # if i > 0:
                     #     y += 0
-                    x = org_y + int((frame.shape[1] - textsize[0]) / 2)
-                    draw_dummy.text((x, y), line, font=bottom_font, fill=(255, 255, 255))
+                    x = org_y + int((frame.shape[1] - textsize[1]) / 2)
+                    draw_dummy.text((x, y), line.lstrip(), font=bottom_font, fill=(255, 255, 255))
     num_steps = 0
     quality = 80
     while num_steps < 20:
@@ -303,13 +311,13 @@ def apply_overlay_to_preview(file_path, event_type, add_to='last', max_size_kb=4
 
 if __name__ == '__main__':
     event_type = 'wicket'
-    filepath = 'data/a-rz--cricket--tg1743902326068002866/highlights/a-rz--cricket--tg1743902326068002866/preview/1718029931-1718029954.webp'
+    # filepath = 'data/a-rz--cricket--tg1743902326068002866/highlights/a-rz--cricket--tg1743902326068002866/preview/1718029931-1718029954.webp'
     top_text = u'IND vs AUS'
     bottom_text = 'Taskin Ahmed to Aiden Markram: <b>Bowled!</b>'
-    # filepath = 'data/a-rz--cricket--tg1743902326068002866/highlights/a-rz--cricket--tg1743902326068002866/clips/1718029931-1718029954.mp4'
+    filepath = 'data\\a-rz--cricket--fg1743893164307169311\highlights\\a-rz--cricket--fg1743893164307169311\clips\\1718640645-1718640714.mp4'
     # text = 'Taskin Ahmed to Aiden Markram: <b>Bowled!</b>'
 
     # save_path = f'data/a-rz--cricket--RD1772569428203044891/highlights/a-rz--cricket--RD1772569428203044891/preview/1713622538-1713622554-{event_type}.webp'
-    # path = apply_overlay_to_clip(filepath, event_type, text=text)
-    path = apply_overlay_to_preview(filepath, event_type, bottom_text=bottom_text, top_text=top_text)
+    path = apply_overlay_to_clip(filepath, event_type, text=bottom_text)
+    # path = apply_overlay_to_preview(filepath, event_type, bottom_text=bottom_text, top_text=top_text)
     print(path)
