@@ -1,6 +1,6 @@
-matchKey: 'a-rz--cricket--ww1743890252151570439'
-team1: BAN
-team2: NED
+matchKey: 'a-rz--cricket--fg1743893164307169311'
+team1: NZ
+team2: PNG
 projectDir: 'C:\SimulatedD\Bobble\highlight-detection'
 rootDir: data
 stream:
@@ -10,12 +10,13 @@ stream:
     password: 3ITud3yzXGTATaxI
     timeout: 5
   recording:
-    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/tournaments/icc-mens-t20-world-cup-2024/1260164072/icc-mens-t20-wc-usa-vs-ind/1540029848/m-710310/live/watch'
+    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/tournaments/icc-mens-t20-world-cup-2024/1260164072/icc-mens-t20-wc-nz-vs-png/1540029878/m-710320/live/watch'
     sceneName: highlight
     sourceName: source
     recordingDuration: 120
-    startEpoch: 1718202600
-    refreshAfterRecording: true
+    startEpoch: 1718461800 # 1718634600
+    refreshAfterRecording: false
+    rewriteAfterRecording: true
   settings:
     inputWidth: 1280
     inputHeight: 720
@@ -59,7 +60,7 @@ highlight:
   previewHeight: 720
   videoCodec: mpeg4
   audioCodec: aac
-  offset: 10
+  offset: 20
 api:
   tokenFile: token.txt
   tokenDir: '.'
@@ -82,7 +83,7 @@ upload:
     authHeader: internal-api.mintkeyboard.com # change to ".net" for stage
     categoryId: 21 
     # cricket - 21 (prod)
-    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download MintKeyboard Now"
+    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download MintKeyboard Now\nbobble.in/scorebar"
     isTrending: true
     aspectRatio: 0.5625
     flag: true
