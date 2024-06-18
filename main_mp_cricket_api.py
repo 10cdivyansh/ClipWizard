@@ -1,5 +1,6 @@
 # script for cricket highlight detection with roanuz api support
 import os
+os.environ['OPENCV_LOG_LEVEL'] = 'FATAL'
 import sys
 import time
 import yaml
@@ -9,7 +10,7 @@ import multiprocessing
 from pathlib import Path
 from stream import Streamer
 from datetime import datetime
-from highlight import Video2Highlight
+from highlight_ocr import Video2Highlight
 from wrapper.upload import UploadWrapper
 from wrapper.cricket import CricketApi
 from util import (
@@ -41,8 +42,8 @@ def worker1(
     # print(pause_flag.value)
     # while True:
     while run_flag.value:
+    # for _ in range(1):
         curr_timestamp = int(datetime.now().timestamp())
-    # for _ in range(3):
         if curr_timestamp < int(config['stream']['recording']['startEpoch']):
             # match not started
             continue
@@ -51,8 +52,8 @@ def worker1(
             continue
         if run_flag.value and not pause_flag.value:
             # print('Reccording')
-            filepath = streamer_obj.record()
-            if config['stream']['connection']['host'] == 'host.docker.internal':
+            filepath = streamer_obj.record(rerun=config['stream']['recording']['rewriteAfterRecording'])
+            if config['stream']['connection']['host'] == 'host.docker.internal' and not config['stream']['recording']['rewriteAfterRecording']:
                 filepath = os.path.relpath(filepath.replace('\\', '/'), config['projectDir'].replace('\\', '/'))
             logger.info('Recorded: ' + str(filepath))
             # add to queue and process highlights
@@ -92,8 +93,8 @@ def worker2(
         # ]
         # print(paths)
         # aaa
-        for clip_path, preview_path in paths:
-            confirmation_queue.put((str(clip_path), str(preview_path)))
+        for clip_path, preview_path, event in paths:
+            confirmation_queue.put((str(clip_path), str(preview_path), event))
     logger.info('Stopping highlight generation process...')
 
 def worker3(
@@ -110,7 +111,7 @@ def worker3(
     clips_dir = Path(clips_dir.value.decode("utf-8"))
     confirmed_timelines = []
     while True:
-        clip_path, preview_path = confirmation_queue.get()
+        clip_path, preview_path, event = confirmation_queue.get()
         time.sleep(10)
         timelines, status_code, match_status = api_obj.get_live_match_feed(save=True)
         # match_status is true if ongoing, false if completed
@@ -129,7 +130,7 @@ def worker3(
                 # if a highlight for this timeline is already uploaded, go to next clip
                 logger.info('Highlight already present for key: '+timeline['key'])
                 continue
-            is_highlight = is_confirmed_highlight(clip_path, timeline, 'cricket', offset=3)
+            is_highlight = is_confirmed_highlight(clip_path, timeline, 'cricket', event, offset=config['highlight']['offset'])
             # print('\t', timeline)
             if is_highlight:
                 logger.info(timeline)
