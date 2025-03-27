@@ -1,20 +1,20 @@
-matchKey: 'a-rz--cricket--fg1743893164307169311'
-team1: NZ
-team2: PNG
-projectDir: 'C:\SimulatedD\Bobble\highlight-detection'
+matchKey: 'a-rz--cricket--GN1891159945928417301'
+team1: DC
+team2: LSG
+projectDir: 'C:\Users\hi\Desktop\sports-widgets\video-to-highlight'
 rootDir: data
 stream:
   connection:
     host: host.docker.internal # "host.docker.internal" in docker environment, "localhost" otherwise
     port: 4455
-    password: 3ITud3yzXGTATaxI
+    password: 10Cprateek
     timeout: 5
   recording:
-    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/tournaments/icc-mens-t20-world-cup-2024/1260164072/icc-mens-t20-wc-nz-vs-png/1540029878/m-710320/live/watch'
+    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/rr-vs-kkr/1540040192/video/live/watch'
     sceneName: highlight
     sourceName: source
     recordingDuration: 120
-    startEpoch: 1718461800 # 1718634600
+    startEpoch: 1742824800 # 1718634600
     refreshAfterRecording: false
     rewriteAfterRecording: true
   settings:
@@ -60,41 +60,40 @@ highlight:
   previewHeight: 720
   videoCodec: mpeg4
   audioCodec: aac
-  offset: 20
+  offset: 30
 api:
   tokenFile: token.txt
   tokenDir: '.'
 upload:
   bobble:
-    endpoint: https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent # change to ".asia" for stage
-    authHeader: internal-dashboard-api.bobbleapp.me # change to ".asia" for stage
-    categoryId: 21 
+    endpoint:  https://internal-dashboard-api.bobbleapp.asia/v4/internal/suggestionDrawerContent # change to ".asia" for stage
+    authHeader: internal-dashboard-api.bobbleapp.asia # change to ".asia" for stage
+    categoryId: 21
     # # OLD!!
-    # cricket - 21(prod), 32(stage)
+    # cricket - 21(prod), 21(stage)
     # football- 40(stage)
     # # NEW!!
     # prod, stage - 21
-    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble Now\nbobble.in/scorebar"
+    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble keyboard\nBobble.in/scorebar"
     isTrending: true
     aspectRatio: 0.5625
     flag: true
   mint:
     endpoint: https://internal-api.mintkeyboard.com/v4/internal/suggestionDrawerContent # change to ".net" for stage
     authHeader: internal-api.mintkeyboard.com # change to ".net" for stage
-    categoryId: 21 
+    categoryId: 21
     # cricket - 21 (prod)
-    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download MintKeyboard Now\nbobble.in/scorebar"
+    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble keyboard\nBobble.in/scorebar"
     isTrending: true
     aspectRatio: 0.5625
-    flag: true
+    flag: false
     minAppVersion: 1
     enableShareText: true
   reactionsMeme:
-    flag: False
+    flag: false
     ratio: "7:3" # highlight:reaction height
     sound: 0 # 0 = only highlight sound, 1 = only meme sound
     format: 'crop' # choose b/w ['crop', 'pad']
   campaignIds:
   overlay:
     flag: true
-

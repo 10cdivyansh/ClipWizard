@@ -5,9 +5,16 @@ services:
     env_file:
       - .env
     volumes:
-      - C:\SimulatedD\Bobble\highlight-detection:/highlight-detection
+      - C:\Users\hi\Desktop\sports-widgets\video-to-highlight:/highlight-detection
     # ports:
     #   - "4455:4455"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
   non-api:
     build: .
     # network_mode: host
@@ -15,4 +22,4 @@ services:
     env_file:
       - .env
     volumes:
-      - C:\SimulatedD\Bobble\highlight-detection:/highlight-detection
+      - C:\Users\hi\Desktop\sports-widgets\video-to-highlight:/highlight-detection

@@ -59,7 +59,7 @@ def worker2(
     ):
     clips_dir_path = Path(clips_dir.value.decode('utf-8'))
     highlight_obj = Video2Highlight(clips_dir_path, config)
-    upload_obj = UploadWrapper()
+    upload_obj = UploadWrapper(config)
     # run_once = False
     while True:# and not process_queue.empty():
         filepath = process_queue.get()
@@ -67,7 +67,7 @@ def worker2(
         paths = highlight_obj.create_highlights_from_video(Path(filepath), write_metadata=True)
         # for path, preview_path in zip(clips_dir_path.rglob('*.mp4'), clips_dir_path.rglob('*.webp')):
         tags = [f"sports_{config['matchKey']}"]
-        if config['upload']['isTrending']:
+        if config['upload']['bobble']['isTrending']:
             tags.append('trending')
         for clip_path, preview_path in paths:
             if not config['upload']['campaignIds'] or len(config['upload']['campaignIds']) < 0:
@@ -77,11 +77,11 @@ def worker2(
                 payload = upload_obj.convert_to_payload(
                     clip_path=clip_path,
                     preview_path=preview_save_path,
-                    share_text=config['upload']['shareText'],
+                    share_text=config['upload']['bobble']['shareText'],
                     brand_campaign_id=None,
-                    category_id=config['upload']['categoryId'],
+                    category_id=config['upload']['bobble']['categoryId'],
                     tags=tags,
-                    aspect_ratio=config['upload']['aspectRatio']
+                    aspect_ratio=config['upload']['bobble']['aspectRatio']
                 )
                 # add payload to upload queue
                 upload_queue.put({'filename': clip_path.name, 'payload':payload})
@@ -102,11 +102,11 @@ def worker2(
                 payload = upload_obj.convert_to_payload(
                     clip_path=clip_save_path,
                     preview_path=preview_save_path,
-                    share_text=config['upload']['shareText'],
+                    share_text=config['upload']['bobble']['shareText'],
                     brand_campaign_id=brand_id,
-                    category_id=config['upload']['categoryId'],
+                    category_id=config['upload']['bobble']['categoryId'],
                     tags=tags,
-                    aspect_ratio=config['upload']['aspectRatio']
+                    aspect_ratio=config['upload']['bobble']['aspectRatio']
                 )
                 # add payload to upload queue
                 upload_queue.put({'filename': clip_path.name, 'payload':payload})
@@ -136,8 +136,10 @@ if __name__ == "__main__":
     MATCH_KEY = CONFIG['matchKey'] # dummy
     START_EPOCH = CONFIG['stream']['recording']['startEpoch']
     DURATION = CONFIG['stream']['recording']['recordingDuration']
-    CATEGORY_ID = CONFIG['upload']['categoryId']
-    SHARE_TEXT = CONFIG['upload']['shareText']
+    # print(CONFIG['upload']['bobble'])
+    CATEGORY_ID = CONFIG['upload']['bobble']['categoryId']
+    
+    SHARE_TEXT = CONFIG['upload']['bobble']['shareText']
     URL = CONFIG['stream']['recording']['sourceUrl']
     SCENE_NAME = CONFIG['stream']['recording']['sceneName']
     SOURCE_NAME = CONFIG['stream']['recording']['sourceName']
@@ -159,14 +161,14 @@ if __name__ == "__main__":
     # Create processes
     p1 = multiprocessing.Process(target=worker1, args=(processing_queue, run_flag, pause_flag, RECORDINGS_DIR, CONFIG))
     p2 = multiprocessing.Process(target=worker2, args=(CONFIG, processing_queue, upload_queue, HIGHLIGHTS_DIR))
-    if CONFIG['upload']['flag']:
+    if CONFIG['upload']['bobble']['flag']:
         logger.info('Upload flag set to True')
         p3 = multiprocessing.Process(target=worker3, args=(upload_queue,))
 
     # Start processes
     p1.start()
     p2.start()
-    if CONFIG['upload']['flag']:
+    if CONFIG['upload']['bobble']['flag']:
         p3.start()
 
     # if not p1.is_alive():
@@ -175,5 +177,5 @@ if __name__ == "__main__":
     # Join processes
     p1.join()
     p2.join()
-    if CONFIG['upload']['flag']:
+    if CONFIG['upload']['bobble']['flag']:
         p3.join()

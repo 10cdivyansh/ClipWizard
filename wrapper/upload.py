@@ -60,19 +60,21 @@ class UploadWrapper:
         image_base64 = UploadWrapper.convert_to_base64(preview_path)
         asset_base64 = UploadWrapper.convert_to_base64(clip_path)
         payload = {
-            "shareText": share_text,
-            "brandCampaignId": brand_campaign_id,
-            "imageFile": "data:image/webp;base64," + image_base64,
-            "shareAssetFile":"data:video/mp4;base64," + asset_base64,
-            "aspectRatio": aspect_ratio,
-            "mapping": [
-                {
-                    "suggestionDrawerCategoryID": category_id
+                    "shareText": share_text,
+                    "brandCampaignId": brand_campaign_id,
+                    "imageFile": "data:image/webp;base64," + image_base64,
+                    "shareAssetFile":"data:video/mp4;base64," + asset_base64,
+                    "aspectRatio": aspect_ratio,
+                    "isWatermarkEnabled": True,
+                    "mapping": [
+                        {
+                            "suggestionDrawerCategoryID": category_id
+                        }
+                    ],
+                    "tags": formatted_tags,
+                    'isAssetProcessingEnabled': False,
+                    "publishedAt": datetime.now().strftime("%Y-%m-%dT%H:%M:%SZ")
                 }
-            ],
-            "tags": formatted_tags,
-            "publishedAt": datetime.now().strftime("%Y-%m-%dT%H:%M:%SZ")
-        }
         if min_app_version:
             payload['minAppVersion'] = min_app_version
         if enable_share_text:
@@ -129,13 +131,13 @@ if __name__ == '__main__':
     print(config)
     api = UploadWrapper()
     # platform = 'mint'
-    share_text = config['upload']['shareText']
-    category_id = config['upload']['categoryId']
+    share_text = config['upload']['bobble']['shareText']
+    category_id = config['upload']['bobble']['categoryId']
     tags = ['sports_a-rz--cricket--RD1772569428203044891'] # sports_<MATCH_KEY>
-    if config['upload']['isTrending']:
+    if config['upload']['bobble']['isTrending']:
         tags.append('trending')
     brand_campaign_id = None
-    aspect_ratio = config['upload']['aspectRatio']
+    aspect_ratio = config['upload']['bobble']['aspectRatio']
     # minAppVersion = int(config['upload']['minAppVersion'])
     # enableShareText = config['upload']['enableShareText']
 

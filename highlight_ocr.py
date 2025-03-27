@@ -54,7 +54,7 @@ class Video2Highlight:
             f"{self.config['highlight']['audioCodec']}",
             '{output_file}'
         ]
-        self.reader = easyocr.Reader(['en'], gpu=False, verbose=False)
+        self.reader = easyocr.Reader(['en'], gpu=True, verbose=True)
         self.video_counter = 0
 
     def get_audio_from_video(self, clip: VideoFileClip, audio_filepath: str):
@@ -406,7 +406,7 @@ class Video2Highlight:
         num_frames = int(vid.get(cv2.CAP_PROP_FRAME_COUNT))
         print(num_frames, fps)
         frame_idx = 0
-        frameskip = 25
+        frameskip = 12
         # pbar = tqdm.tqdm()
         start = time.time()
         # data = {}
@@ -416,7 +416,7 @@ class Video2Highlight:
             if frame_idx % frameskip == 0:
                 if not flag:
                     break
-                highlight_flag, event = self.is_highlight_frame(frame, crop_y=0.6, return_text=True)
+                highlight_flag, event = self.is_highlight_frame(frame, crop_y=0.8, return_text=True)
                 frame_timestamp = round(frame_idx/fps, 2)
                 # data[frame_timestamp] = text
                 if highlight_flag:
@@ -529,14 +529,15 @@ class Video2Highlight:
 
 if __name__ == '__main__':
     import yaml
-    with open('config-test.yaml') as f:
+    with open(r'C:\Users\hi\Desktop\sports-widgets\video-to-highlight\config.yaml') as f:
         config = yaml.safe_load(f)
-    clips_dir = Path('data\\a-rz--cricket--tg1743902326068002866\\highlights')
+    # clips_dir = Path('data\\a-rz--cricket--tg1743902326068002866\\highlights')
+    clips_dir = Path(r"C:\Users\hi\Desktop\sports-widgets\video-to-highlight\data")
     obj = Video2Highlight(clips_dir, config)
     recording_paths = [
         # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718029923.mp4"),
-        Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718030221.mp4"),
-        # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718030590.mp4")
+        # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718030221.mp4"),
+        Path(r"C:\Users\hi\Desktop\sports-widgets\video-to-highlight\data\a-rz--cricket--kj1891159940236746767\recordings\1742655684.mkv")
     ]
     for recording_path in recording_paths:
         paths, event = obj.create_highlights_from_video(recording_path)
