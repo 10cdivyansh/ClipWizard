@@ -117,7 +117,14 @@ def get_size(file_path, unit='bytes'):
 def apply_overlay_to_clip(file_path, event_type, add_to='last', text=None):
     assert add_to in ['first', 'last']
     save_path = str(Path(file_path).with_name(os.path.basename(file_path).replace('.mp4', f'-{event_type}.mp4')))
-    asset_path = os.path.join('assets/overlays/highlight-withWatermark', f'{event_type}.webp')
+    asset_path = os.path.join('assets/overlays/highlight', f'{event_type}.webp')
+    water_mark = False
+    if water_mark:
+        asset_path = os.path.join('assets/overlays/highlight-withWatermark', f'{event_type}.webp')
+    else:
+        asset_path = os.path.join('assets/overlays/highlight-noWattermark', f'{event_type}.webp')
+    
+    # asset_path = os.path.join('assets/overlays/highlight-withWatermark', f'{event_type}.webp')
     video_frames = []
     asset_frames = []
     with open(str(asset_path), 'rb') as f:

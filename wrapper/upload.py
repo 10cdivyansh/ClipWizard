@@ -11,9 +11,11 @@ from pathlib import Path
 # from pprint import pprint
 import requests
 # import curlify
-# import json
+import json
 import base64
 import os
+from datetime import datetime
+
 
 class UploadWrapper:
     def __init__(self, config) -> None:
@@ -81,8 +83,11 @@ class UploadWrapper:
             payload['enableShareText'] = enable_share_text
         return payload
 
+
+
     def upload_to_bucket(self, payload, platform):
         assert platform in ['bobble', 'mint'], ValueError(f'Invalid platform found: {platform}')
+        
         if platform == 'bobble':
             header = {
                 "Authority": self.config['upload']['bobble']['authHeader'],
@@ -90,17 +95,45 @@ class UploadWrapper:
                 "Authorization": f"Bearer {os.environ['BOBBLE_BEARER'].strip()}",
                 "Content-Type": "application/json"
             }
-            # requests post
+            
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            log_filename = f"upload_log_{timestamp}.txt"
+
             try:
                 response = self.session.post(
                     self.bobble_upload_url,
                     json=payload,
                     headers=header
                 ).json()
-                # print(response.text)
-                # print(response.text, response.status_code)
-                return response['message'].split()[-1], response['status']=='success'
-            except:
+
+                success = response.get('status') == 'success'
+                message = response.get('message', 'No message').split()[-1] if success else "Upload Failed"
+
+                # Save details to a file
+                log_data = {
+                    "timestamp": timestamp,
+                    "payload": payload,
+                    "headers": header,
+                    "response": response
+                }
+
+                with open(log_filename, "w") as f:
+                    f.write(json.dumps(log_data, indent=4))
+
+                return message, success
+
+            except Exception as e:
+                print(f'Error in upload: {e}')
+
+                # Log the error
+                with open(log_filename, "w") as f:
+                    f.write(json.dumps({
+                        "timestamp": timestamp,
+                        "error": str(e),
+                        "payload": payload,
+                        "headers": header
+                    }, indent=4))
+
                 return None, False
         else:
             header = {

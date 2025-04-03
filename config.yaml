@@ -1,6 +1,6 @@
-matchKey: 'a-rz--cricket--GN1891159945928417301'
-team1: DC
-team2: LSG
+matchKey: 'a-rz--cricket--Mt1891159953151008796'
+team1: GT
+team2: RCB
 projectDir: 'C:\Users\hi\Desktop\sports-widgets\video-to-highlight'
 rootDir: data
 stream:
@@ -10,11 +10,11 @@ stream:
     password: 10Cprateek
     timeout: 5
   recording:
-    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/rr-vs-kkr/1540040192/video/live/watch'
+    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/rcb-vs-gt/1540040216/video/live/watch'
     sceneName: highlight
     sourceName: source
     recordingDuration: 120
-    startEpoch: 1742824800 # 1718634600
+    startEpoch: 1743602842 # 1718634600
     refreshAfterRecording: false
     rewriteAfterRecording: true
   settings:
@@ -60,7 +60,7 @@ highlight:
   previewHeight: 720
   videoCodec: mpeg4
   audioCodec: aac
-  offset: 30
+  offset: 410
 api:
   tokenFile: token.txt
   tokenDir: '.'
