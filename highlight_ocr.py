@@ -461,7 +461,7 @@ class Video2Highlight:
         print(final_timestamps)
         video_timestamps = []
         for timestamp, event in final_timestamps:
-            start_time, end_time = timestamp-13, timestamp+10
+            start_time, end_time = timestamp-20, timestamp+3
             if start_time < 0:
                 start_time = 0
             if end_time > 120:

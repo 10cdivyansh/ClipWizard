@@ -280,8 +280,15 @@ def create_clip_with_branding(clip_path:Path, brand_id, save_path:Path):
 def extract_text_between_tags(text, tag):
     pattern = f"<{tag}>(.*?)</{tag}>"
     matches = re.findall(pattern, text)
-    event = list(set(matches))[0].upper().replace('!', '')
-    players = text.split(':')[0]
+    try:
+        event = list(set(matches))[0].upper().replace('!', '')
+    except:
+        event = ''
+    if event == '':
+        players = ''
+    else:
+        players = text.split(':')[0]
+    # players = text.split(':')[0]
     return players, event
 
 def get_share_text(config, comment, platform):

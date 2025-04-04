@@ -129,7 +129,7 @@ def worker3(
             if timeline['key'] in confirmed_timelines:
                 # if a highlight for this timeline is already uploaded, go to next clip
                 logger.info('Highlight already present for key: '+timeline['key'])
-                continue
+                # continue
             is_highlight = is_confirmed_highlight(clip_path, timeline, 'cricket', event, offset=config['highlight']['offset'])
             # print('\t', timeline)
             if is_highlight:

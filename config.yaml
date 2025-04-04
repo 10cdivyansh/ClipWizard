@@ -1,6 +1,6 @@
-matchKey: 'a-rz--cricket--Mt1891159953151008796'
-team1: GT
-team2: RCB
+matchKey: 'a-rz--cricket--ic1891159955692757022'
+team1: LSG
+team2: MI
 projectDir: 'C:\Users\hi\Desktop\sports-widgets\video-to-highlight'
 rootDir: data
 stream:
@@ -10,11 +10,11 @@ stream:
     password: 10Cprateek
     timeout: 5
   recording:
-    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/rcb-vs-gt/1540040216/video/live/watch'
+    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/lsg-vs-mi/1540040222/video/live/watch'
     sceneName: highlight
     sourceName: source
     recordingDuration: 120
-    startEpoch: 1743602842 # 1718634600
+    startEpoch: 1743775190 # 1718634600
     refreshAfterRecording: false
     rewriteAfterRecording: true
   settings:
@@ -66,8 +66,8 @@ api:
   tokenDir: '.'
 upload:
   bobble:
-    endpoint:  https://internal-dashboard-api.bobbleapp.asia/v4/internal/suggestionDrawerContent # change to ".asia" for stage
-    authHeader: internal-dashboard-api.bobbleapp.asia # change to ".asia" for stage
+    endpoint:  https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent # change to ".asia" for stage
+    authHeader: internal-dashboard-api.bobbleapp.me # change to ".asia" for stage
     categoryId: 21
     # # OLD!!
     # cricket - 21(prod), 21(stage)
