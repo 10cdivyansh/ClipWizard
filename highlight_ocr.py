@@ -391,9 +391,9 @@ class Video2Highlight:
         event = None
         for text in res:
             # print(text.lower().replace(' ','').replace('0','o').replace('|','i'))
-            if text.lower().replace(' ','').replace('0','o').replace('|','i').replace('1','i') in events:
+            if text.lower().replace(' ','').replace('0','o').replace('|','i').replace('1','i').replace('5','s') in events:
                 flag = True
-                event = text.lower().replace(' ','').replace('0','o').replace('|','i').replace('1','i')
+                event = text.lower().replace(' ','').replace('0','o').replace('|','i').replace('1','i').replace('5','s')
                 break
         # print(res,'-----',event,'------------------------------------------------------------------')
         if return_text:
@@ -411,7 +411,7 @@ class Video2Highlight:
         num_frames = int(vid.get(cv2.CAP_PROP_FRAME_COUNT))
         print(num_frames, fps)
         frame_idx = 0
-        frameskip = 12
+        frameskip = 10
         # pbar = tqdm.tqdm()
         start = time.time()
         # data = {}
@@ -542,7 +542,7 @@ if __name__ == '__main__':
     recording_paths = [
         # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718029923.mp4"),
         # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718030221.mp4"),
-        Path(r"C:\Users\hi\Desktop\sports-widgets\video-to-highlight\data\a-rz--cricket--kj1891159940236746767\recordings\1742657408.mkv")
+        Path(r"C:\Users\hi\Desktop\sports-widgets\video-to-highlight\data\a-rz--cricket--ic1891159955692757022\recordings\1743780918.mkv")
     ]
     for recording_path in recording_paths:
         paths, event = obj.create_highlights_from_video(recording_path)
