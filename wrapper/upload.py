@@ -117,8 +117,8 @@ class UploadWrapper:
                     "response": response
                 }
 
-                with open(log_filename, "w") as f:
-                    f.write(json.dumps(log_data, indent=4))
+                # with open(log_filename, "w") as f:
+                #     f.write(json.dumps(log_data, indent=4))
 
                 return message, success
 

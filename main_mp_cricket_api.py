@@ -1,6 +1,9 @@
 # script for cricket highlight detection with roanuz api support
 import os
+os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 os.environ['OPENCV_LOG_LEVEL'] = 'FATAL'
+
+
 import sys
 import time
 import yaml
@@ -128,7 +131,7 @@ def worker3(
         for _, timeline in timelines:
             if timeline['key'] in confirmed_timelines:
                 # if a highlight for this timeline is already uploaded, go to next clip
-                logger.info('Highlight already present for key: '+timeline['key'])
+                logger.info(f'Highlight already present for key: {timeline["key"]} confirmed: {confirmed_timelines}')
                 # continue
             is_highlight = is_confirmed_highlight(clip_path, timeline, 'cricket', event, offset=config['highlight']['offset'])
             # print('\t', timeline)

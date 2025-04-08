@@ -52,7 +52,7 @@ class CricketApi(BaseGameApi):
         else:
             response = requests.get(url, json=params, headers=headers)
             response_data = response.json()
-        logger.info(f"Response: {response_data}")
+        # logger.info(f"Response: {response_data}")
             
         if not response_data['http_status_code'] == self.SUCCESS_CODE:
             if "status_msg" in response_data:

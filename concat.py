@@ -161,7 +161,7 @@ def apply_overlay_to_clip(file_path, event_type, add_to='last', text=None):
             final_text = f'{player1} to {player2}'
             org_x, org_y = int(frame.shape[1] * (7/10)) - 225, -350
             # frame = cv2.putText(frame, text, (x, y), cv2.FONT_HERSHEY_DUPLEX, 2, color=(255, 255, 255))
-            wrapped_text = textwrap.wrap(final_text, width=15)
+            wrapped_text = textwrap.wrap(final_text, width=13)
             # print(wrapped_text)
             frame_pil = Image.fromarray(frame)
             draw_dummy = ImageDraw.Draw(frame_pil)

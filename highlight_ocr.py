@@ -1,3 +1,5 @@
+import os
+os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 from scenedetect import detect, ContentDetector
 from moviepy.editor import VideoFileClip
 from scipy.signal import butter, lfilter
@@ -440,11 +442,15 @@ class Video2Highlight:
             write_metadata=False,
     ):
         match_key = self.config['matchKey']
+        print('its working')
+
         recording_start_unix = int(video_path.stem.replace('-rewrite', ''))
         video_dir:Path = self.root_dir / match_key / 'clips'
         video_dir.mkdir(exist_ok=True, parents=True)
         preview_dir:Path = self.root_dir / match_key / 'preview'
         preview_dir.mkdir(exist_ok=True, parents=True)
+        print("it is nfsffff")
+        
         if write_metadata:
             metadata_path = video_dir / 'metadata.csv'
             data = Video2Highlight.get_metadata_from_csv(metadata_path)
@@ -534,16 +540,18 @@ class Video2Highlight:
 
 if __name__ == '__main__':
     import yaml
-    with open(r'C:\Users\hi\Desktop\sports-widgets\video-to-highlight\config.yaml') as f:
+    with open(r'config.yaml') as f:
         config = yaml.safe_load(f)
     # clips_dir = Path('data\\a-rz--cricket--tg1743902326068002866\\highlights')
-    clips_dir = Path(r"C:\Users\hi\Desktop\sports-widgets\video-to-highlight\data")
+    clips_dir = Path(r"data")
     obj = Video2Highlight(clips_dir, config)
     recording_paths = [
         # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718029923.mp4"),
         # Path("data\\a-rz--cricket--tg1743902326068002866\\recordings\\1718030221.mp4"),
-        Path(r"C:\Users\hi\Desktop\sports-widgets\video-to-highlight\data\a-rz--cricket--ic1891159955692757022\recordings\1743780918.mkv")
+        Path(r"data/a-rz--cricket--fe1891159962298785827/recordings/1744034706.mkv")
     ]
     for recording_path in recording_paths:
+        print (recording_path)
         paths, event = obj.create_highlights_from_video(recording_path)
         print(paths, event)
+

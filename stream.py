@@ -140,6 +140,7 @@ class Streamer:
                 filepath,
                 '-c',
                 'copy',
+                '-n',
                 new_filepath
             ]
             subprocess.run(command)

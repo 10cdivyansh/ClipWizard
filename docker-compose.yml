@@ -2,10 +2,13 @@ services:
   cricket-ocr:
     build: .
     command: "python main_mp_cricket_api.py config.yaml"
+    environment:
+      - KMP_DUPLICATE_LIB_OK=TRUE
+      - OPENCV_LOG_LEVEL=FATAL
     env_file:
       - .env
     volumes:
-      - C:\Users\hi\Desktop\sports-widgets\video-to-highlight:/highlight-detection
+      - C:\Users\Admin\Desktop\sports-widgets\video-to-highlight:/highlight-detection
     # ports:
     #   - "4455:4455"
     deploy:
@@ -22,4 +25,4 @@ services:
     env_file:
       - .env
     volumes:
-      - C:\Users\hi\Desktop\sports-widgets\video-to-highlight:/highlight-detection
+      - C:\Users\Admin\Desktop\sports-widgets\video-to-highlight:/highlight-detection

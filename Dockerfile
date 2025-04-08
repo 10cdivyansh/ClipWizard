@@ -9,6 +9,10 @@
 # RUN pip install -r requirements-latest.txt --use-deprecated=legacy-resolver
 
 FROM pytorch/pytorch:2.3.1-cuda12.1-cudnn8-runtime
+
+ENV KMP_DUPLICATE_LIB_OK=TRUE
+ENV OPENCV_LOG_LEVEL=FATAL
+
 WORKDIR /highlight-detection
 COPY . .
 COPY example.env .env
