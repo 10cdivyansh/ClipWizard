@@ -55,6 +55,8 @@ class CricketApi(BaseGameApi):
         # logger.info(f"Response: {response_data}")
             
         if not response_data['http_status_code'] == self.SUCCESS_CODE:
+            logger.info(f"Response: {response_data}")
+
             if "status_msg" in response_data:
                 logger.error("Bad response: " + response_data['status_msg'])
             else:
@@ -129,10 +131,13 @@ class CricketApi(BaseGameApi):
         processed_flag = False
         num_retries = 0
         timeline_minutes_returned = []
+
+
         while True:
             response = self.get_match(match_key=match_key)
             logger.info('Hit API')
             status_code = response['http_status_code']
+            print('status code:',status_code)
             if status_code == self.SUCCESS_CODE:
                 if save and response != prev_response:
                     save_path = self.response_save_dir / f'match-{match_key}.json'
@@ -166,10 +171,20 @@ class CricketApi(BaseGameApi):
             response = self.get_match(match_key=self.config['matchKey'])
             logger.info('Hit API at: ' + str(time.time()))
             save_path = self.response_save_dir / f"match-{self.config['matchKey']}.json"
+            logger.info(save_path)
+            # if save:
+            #     # Save to file only if requested
+            #     CricketApi.write_json_to_file(response, save_path)
+
+            # # Now we use response (directly from API, not reading from file)
+            # status_code = response.get('http_status_code', 500)
+
             # with save_path.open(encoding='utf-8') as f:
             #     response = json.load(f)
-            # logger.info('Hit API at: ' + str(time.time()))
+            logger.info('Hit API at: ' + str(time.time()))
             status_code = response['http_status_code']
+
+            # logger.info('status code of live match:',status_code)
             if status_code == self.SUCCESS_CODE:
                 if save and response != prev_response:
                     CricketApi.write_json_to_file(response, save_path)
@@ -182,12 +197,12 @@ class CricketApi(BaseGameApi):
                 return timelines, status_code, match_status
             else:
                 return [], status_code, None
-            
+        
 
 
 if __name__ == '__main__':
     import yaml
-    with open('config-test.yaml') as f:
+    with open(r'C:\Users\Admin\Desktop\sports-widgets\video-to-highlight\config.yaml') as f:
         config = yaml.safe_load(f)
     print(config)
     api = CricketApi(config=config)
@@ -198,40 +213,16 @@ if __name__ == '__main__':
     # response = api.get_tournament_data(tournament_key)
     # print(matches_response)
     match_keys = [
-        "a-rz--cricket--fy1772569436092530722",
-        "a-rz--cricket--wM1772569437132718115",
-        "a-rz--cricket--WG1772569438202265636",
-        "a-rz--cricket--hL1772569439271813157",
-        "a-rz--cricket--cs1772569440328777766",
-        "a-rz--cricket--Sz1772569441360576551",
-        "a-rz--cricket--lq1772569442388181032",
-        "a-rz--cricket--4I1772569443466117161",
-        "a-rz--cricket--Di1772569444497915946",
-        "a-rz--cricket--Dz1772569445567463467",
-        "a-rz--cricket--vx1772569446611845164",
-        "a-rz--cricket--Qo1772569447626866733",
-        "a-rz--cricket--s51772569448658665518",
-        "a-rz--cricket--Vm1772569449765961775",
-        "a-rz--cricket--uU1772569450986504240",
-        "a-rz--cricket--RL1772569452131549233",
-        "a-rz--cricket--ga1772569453364674610",
-        "a-rz--cricket--Pk1772569454434222131",
-        "a-rz--cricket--4V1772569455486992436",
-        "a-rz--cricket--R71772569456531374133",
-        "a-rz--cricket--Sd1772569457554784310",
-        "a-rz--cricket--Ou1772569458636914743",
-        "a-rz--cricket--dQ1772569460285276216",
-        "a-rz--cricket--PC1772569461312880697",
-        "a-rz--cricket--3v1772569462348873786",
-        "a-rz--cricket--yL1772569463380672571",
-        "a-rz--cricket--1R1772569464408277052",
-        "a-rz--cricket--Fd1772569465419104317",
-        "a-rz--cricket--d81772569466455097406"
+        'a-rz--cricket--9S1891169571784806418'
     ]
     # match_key = "a-rz--cricket--BR1772569434989428769"
     final_data = []
     for match_key in match_keys:
         response = api.get_match(match_key)
+
+        # print('#'*40)
+        # print(response)
+        # print('#'*40)
         final_data.append({
             'key': response['data']['key'],
             'name': response['data']['name'],
@@ -239,8 +230,8 @@ if __name__ == '__main__':
             'start_at': response['data']['start_at']
         })
         print(match_key)
-    with open('response\cricket\ipl-match-data-270424.json', 'w') as f:
+    with open('response\cricket\ipl-match-data-27042411.json', 'w') as f:
         json.dump(final_data, f, indent=2)
-    # timelines = api.get_live_match_feed(match_key, save=True)
-    # for timeline in timelines:
-    #     print(timeline)
+    timelines = api.get_live_match_feed(save=True)
+    for timeline in timelines:
+        print(timeline)

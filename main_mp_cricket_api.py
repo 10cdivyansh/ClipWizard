@@ -112,10 +112,13 @@ def worker3(
     response_dir = Path(response_dir.value.decode('utf-8'))
     api_obj = CricketApi(config, response_save_dir=response_dir)
     clips_dir = Path(clips_dir.value.decode("utf-8"))
+    logger.info('#'*100)
     confirmed_timelines = []
     while True:
         clip_path, preview_path, event = confirmation_queue.get()
         time.sleep(10)
+        logger.info('*'*100)
+
         timelines, status_code, match_status = api_obj.get_live_match_feed(save=True)
         # match_status is true if ongoing, false if completed
         if match_status==False:

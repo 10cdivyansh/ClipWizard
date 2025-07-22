@@ -411,9 +411,9 @@ class Video2Highlight:
         vid = cv2.VideoCapture(str(video_path))
         fps = int(vid.get(cv2.CAP_PROP_FPS))
         num_frames = int(vid.get(cv2.CAP_PROP_FRAME_COUNT))
-        print(num_frames, fps)
+        # print(num_frames, fps)
         frame_idx = 0
-        frameskip = 10
+        frameskip = 7
         # pbar = tqdm.tqdm()
         start = time.time()
         # data = {}
@@ -425,6 +425,7 @@ class Video2Highlight:
                     break
                 highlight_flag, event = self.is_highlight_frame(frame, crop_y=0.6, return_text=True)
                 frame_timestamp = round(frame_idx/fps, 2)
+                # print('frame timestamp:',frame_timestamp)
                 # data[frame_timestamp] = text
                 if highlight_flag:
                     timestamps.append([frame_timestamp, event])
@@ -442,22 +443,24 @@ class Video2Highlight:
             write_metadata=False,
     ):
         match_key = self.config['matchKey']
-        print('its working')
+        # print('its working')
 
         recording_start_unix = int(video_path.stem.replace('-rewrite', ''))
         video_dir:Path = self.root_dir / match_key / 'clips'
         video_dir.mkdir(exist_ok=True, parents=True)
         preview_dir:Path = self.root_dir / match_key / 'preview'
         preview_dir.mkdir(exist_ok=True, parents=True)
-        print("it is nfsffff")
+        # print("it is nfsffff")
         
         if write_metadata:
             metadata_path = video_dir / 'metadata.csv'
             data = Video2Highlight.get_metadata_from_csv(metadata_path)
-        self.video_counter += 1
+        self.video_counter = 1
         timestamps = self.get_ocr_event_timestamps(video_path)
         if len(timestamps) > 0:
             final_timestamps = [timestamps[0]]
+            # print('final timestamps:',final_timestamps)
+            # print('video counter',self.video_counter)
             for i in range(1, len(timestamps)):
                 if timestamps[i][0] - timestamps[i-1][0] >= 40:
                     # final_timestamps.append(timestamps[i-1])
