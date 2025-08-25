@@ -1,7 +1,7 @@
 # Video to Highlight generation
 
 ## Setup
-- Clone the repository using `git clone -b v2 https://gitlab.com/prateek.joshi1/video-to-highlight.git`
+- Clone the repository using `git clone`
 - To sync with remote changes, pull using `git pull`
 
 ### OBS Studio

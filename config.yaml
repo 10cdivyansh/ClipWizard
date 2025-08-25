@@ -1,20 +1,20 @@
-matchKey: 'a-rz--cricket--AZ1891170503448764457'
-team1: PBKS
-team2: RCB
-projectDir: 'C:\Users\Admin\Desktop\sports-widgets\video-to-highlight' #"C:\Users\Admin\Desktop\sports-widgets\video-to-highlight"
+matchKey: your_match_key_here
+team1: team1
+team2: team2
+projectDir: your_project_directory_here
 rootDir: data
 stream:
   connection:
     host: host.docker.internal # "host.docker.internal" in docker environment, "localhost" otherwise
-    port: 4455
-    password: 10Cprateek
+    port: your_port_here
+    password: your_password_here
     timeout: 5
   recording:
-    sourceUrl: 'https://www.hotstar.com/in/sports/cricket/final-rcb-vs-pbks/1540040396/video/live/watch'
+    sourceUrl: hotstar url
     sceneName: highlight
     sourceName: source
     recordingDuration: 120
-    startEpoch: 1748959200  # 1718634600 
+    startEpoch: unixtime  # 1718634600 
     refreshAfterRecording: false
     rewriteAfterRecording: true
   settings:
@@ -65,30 +65,8 @@ api:
   tokenFile: token.txt
   tokenDir: '.'
 upload:
-  bobble:
-    endpoint:  https://internal-dashboard-api.bobbleapp.me/v4/internal/suggestionDrawerContent # change to ".asia" for stage
-    authHeader: internal-dashboard-api.bobbleapp.me # change to ".asia" for stage
-    categoryId: 21
-    # # OLD!!
-    # cricket - 21(prod), 21(stage)
-    # football- 40(stage)
-    # # NEW!!
-    # prod, stage - 21
-    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble keyboard\nBobble.in/scorebar"
-    isTrending: true
-    aspectRatio: 0.5625
-    flag: true
-  mint:
-    endpoint: https://internal-api.mintkeyboard.com/v4/internal/suggestionDrawerContent # change to ".net" for stage
-    authHeader: internal-api.mintkeyboard.com # change to ".net" for stage
-    categoryId: 21
-    # cricket - 21 (prod)
-    shareText: "Enjoy Unlimited Cricket Highlights on top of your keyboard, Download Bobble keyboard\nBobble.in/scorebar"
-    isTrending: true
-    aspectRatio: 0.5625
     flag: false
-    minAppVersion: 1
-    enableShareText: true
+    
   reactionsMeme:
     flag: false
     ratio: "7:3" # highlight:reaction height
