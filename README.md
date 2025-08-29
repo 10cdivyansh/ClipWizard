@@ -5,7 +5,7 @@
 - To sync with remote changes, pull using `git pull`
 
 ### OBS Studio
-- TODO
+- TO DO
 
 ### Using docker
 - Ensure docker daemon is running. If docker is not installed, download from [here](https://qubitpi.github.io/docker-docs/desktop/install/windows-install/).
